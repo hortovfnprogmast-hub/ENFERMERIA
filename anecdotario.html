@@ -213,7 +213,7 @@
                     fechaRegistro: firebase.firestore.FieldValue.serverTimestamp()
                 };
 
-                // Guardar localmente para que formato_anecdotario.html lo lea al instante
+                // Guardar localmente para que formato_anecdotario_horizontal.html lo lea al instante
                 localStorage.setItem('anecdotarioDatos', JSON.stringify(datos));
 
                 // Guardar en Firebase (colección 'anecdotario')
@@ -222,7 +222,7 @@
                     .then(() => {
                         // Redirige al formato; el usuario descarga el PDF con el botón flotante
                         setTimeout(() => {
-                            window.location.href = 'formato_anecdotario.html';
+                            window.location.href = 'formato_anecdotario_horizontal.html';
                         }, 400);
                     })
                     .catch(error => {
@@ -230,7 +230,7 @@
                         // Aun si Firebase falla, permitimos abrir el formato con los datos locales
                         alert('No se pudo guardar en la base de datos, pero se generará el formato con los datos ingresados.');
                         setTimeout(() => {
-                            window.location.href = 'formato_anecdotario.html';
+                            window.location.href = 'formato_anecdotario_horizontal.html';
                         }, 400);
                     });
             });

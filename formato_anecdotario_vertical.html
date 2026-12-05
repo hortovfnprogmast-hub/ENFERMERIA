@@ -1,0 +1,726 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Formato de Anecdotario (Vertical) | Enfermería</title>
+
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+
+    <!-- Librerías para la descarga de PDF idéntica en laptop, tablet y celular -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+    <!-- LIBRERÍAS DE FIREBASE -->
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
+
+    <style>
+        /* ============================================================
+           APP SHELL (mismo lenguaje visual que kardex.html / formato_kardex.html)
+           ============================================================ */
+        :root {
+            --primary-blue: #112A49; --light-blue: #eef2ff; --bg-color: #f8fafc;
+            --text-main: #1e293b; --text-muted: #64748b; --border-color: #e2e8f0;
+            --danger: #dc2626; --success: #10b981; --warning: #f59e0b;
+        }
+        body { margin: 0; font-family: 'Inter', sans-serif; background-color: var(--bg-color); display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
+
+        .header { display: flex; justify-content: space-between; align-items: center; padding: 10px 20px; background: white; border-bottom: 1px solid var(--border-color); z-index: 50; }
+        .header-left { display: flex; align-items: center; gap: 15px; }
+        .menu-btn { background: none; border: none; cursor: pointer; color: var(--text-main); }
+        .header-title { margin: 0; font-size: 15px; font-weight: 700; color: var(--primary-blue); }
+        .header-right { display: flex; align-items: center; gap: 12px; }
+        .user-initial { width: 35px; height: 35px; border-radius: 50%; background-color: var(--primary-blue); color: white; display: flex; align-items: center; justify-content: center; font-weight: bold; }
+
+        .main-layout { display: flex; flex: 1; overflow: hidden; }
+        .sidebar { width: 260px; background: white; border-right: 1px solid var(--border-color); overflow-y: auto; transition: transform 0.3s ease; display: flex; flex-direction: column; }
+        @media (max-width: 768px) { .sidebar { position: fixed; height: calc(100vh - 60px); transform: translateX(-100%); z-index: 40; } .sidebar.open { transform: translateX(0); } .header-title { display: none; } }
+
+        /* Menú lateral (mismo bloque que kardex.html / formato_kardex.html,
+           necesario porque menu.html es solo markup sin estilos propios) */
+        .sidebar-nav { padding: 15px 10px; }
+        .sidebar-section { margin-bottom: 15px; padding-bottom: 10px; border-bottom: 1px solid var(--border-color); }
+        .sidebar-section:last-child { border-bottom: none; }
+        .sidebar .section-title { font-size: 11px; font-weight: 800; color: var(--text-muted); text-transform: uppercase; margin: 10px 15px; padding-bottom: 0; display: block; }
+        .nav-item { display: flex; align-items: center; gap: 12px; padding: 10px 15px; color: var(--text-main); text-decoration: none; font-size: 14px; font-weight: 500; border-radius: 8px; margin-bottom: 2px; transition: all 0.2s; }
+        .nav-item:hover { background-color: var(--bg-color); }
+        .nav-item.active { background-color: var(--light-blue); color: var(--primary-blue); font-weight: 700; border-left: 4px solid var(--primary-blue); }
+        .nav-item.active i { color: var(--primary-blue); }
+
+        .content { flex: 1; padding: 20px; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+        .container { max-width: 1100px; margin: 0 auto; padding-bottom: 50px; }
+
+        .page-header { margin-bottom: 20px; border-bottom: 2px solid var(--border-color); padding-bottom: 15px; display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 15px; }
+        .page-header-text h1 { font-size: 22px; color: var(--primary-blue); margin: 0 0 5px 0; font-weight: 800; }
+        .page-header-text p { color: var(--text-muted); margin: 0; font-size: 13px; }
+
+        /* BOTONES FLOTANTES (idénticos a formato_kardex): Regresar APP abajo-izquierda,
+           Descargar abajo-derecha. El botón rojo del encabezado se eliminó. */
+        .btn-back {
+            position: fixed; bottom: 30px; left: 30px;
+            background-color: var(--primary-blue); color: white; border: none;
+            padding: 12px 20px; font-size: 16px; font-weight: bold;
+            border-radius: 8px; cursor: pointer; display: flex; align-items: center;
+            gap: 8px; box-shadow: 0 4px 8px rgba(0,0,0,0.3);
+            transition: background-color 0.3s; z-index: 1000; text-decoration: none;
+        }
+        .btn-back:hover { background-color: #1a2a6e; }
+
+        /* Grupo de descarga con DOS botones: PDF Horizontal (rojo) y PDF Vertical
+           (azul institucional). El usuario elige cómo quiere su anecdotario. */
+        .download-group {
+            position: fixed; bottom: 30px; right: 30px;
+            display: flex; flex-direction: column; gap: 10px; z-index: 1000;
+        }
+        .btn-download {
+            color: white; border: none;
+            padding: 12px 18px; font-size: clamp(12px, 1.4vw, 15px); font-weight: bold;
+            border-radius: 8px; cursor: pointer; display: flex; align-items: center;
+            gap: 8px; box-shadow: 0 4px 8px rgba(0,0,0,0.3);
+            transition: background-color 0.3s, opacity 0.2s; white-space: nowrap;
+        }
+        .btn-download.btn-h { background-color: #FF0000; }
+        .btn-download.btn-v { background-color: #112A49; }
+        .btn-download.btn-h:hover { background-color: #cc0000; }
+        .btn-download.btn-v:hover { background-color: #1a3a6e; }
+        .btn-download:disabled { opacity: 0.55; cursor: not-allowed; }
+        .ori-tag { font-size: 13px; font-weight: 600; color: var(--text-muted); margin-left: 6px; }
+        .ori-switch { font-size: 13px; color: var(--primary-blue); text-decoration: none; font-weight: 700; white-space: nowrap; align-self: flex-end; }
+        .ori-switch:hover { text-decoration: underline; }
+        @media (max-width: 768px) {
+            .download-group { left: 10px; right: 10px; bottom: 10px; flex-direction: row; }
+            .download-group .btn-download { flex: 1; justify-content: center; padding: 10px 6px; font-size: 12px; }
+            .btn-back { bottom: 76px; left: 10px; padding: 8px 14px; font-size: 13px; }
+            .ori-switch { align-self: flex-start; }
+        }
+
+        /* ============================================================
+           HOJA DE TRABAJO: cada .page = 1 hoja Carta Horizontal
+           (Letter = 11in x 8.5in => 1056px x 816px @96dpi, aspect 1.294)
+           Se renderiza SIEMPRE a 1056px de ancho fijo (clon off-screen)
+           para que el PDF sea idéntico sin importar el dispositivo.
+           ============================================================ */
+        .page {
+            width: 1056px;
+            min-height: 816px;
+            padding: 20px;
+            background-color: #fff;
+            color: #000;
+            font-size: 11px;
+            font-family: Arial, Helvetica, sans-serif;
+            box-sizing: border-box;
+            margin: 0 auto 24px auto;
+            position: relative;
+        }
+
+        /* Variante VERTICAL (Carta portrait = 8.5in x 11in => 816px x 1056px @96dpi).
+           Mismo formato y misma markup: solo cambian dimensiones de hoja y alturas
+           de fila para aprovechar la mayor altura de la página vertical. Se activa
+           con la clase .vertical en el .page (en pantalla del archivo vertical, y en
+           el clon del PDF cuando se descarga la versión vertical). */
+        .page.vertical {
+            width: 816px;
+            min-height: 1056px;
+            padding: 28px 26px;
+        }
+        #anecdotario-anverso.vertical .eval-row td { height: 56px; }
+        #anecdotario-reverso.vertical .eval-table tbody tr { height: 37px; }
+
+        /* Vista previa responsiva: escala las hojas al ancho disponible */
+        .page-viewport { overflow: hidden; width: 100%; }
+        .page-scaler { transform-origin: top left; width: 1056px; }
+        @media (max-width: 768px) { .page { margin-bottom: 12px; } }
+
+        /* ============================================================
+           ANVERSO  (estilos originales, alcance bajo #anecdotario-anverso)
+           ============================================================ */
+        #anecdotario-anverso.page,
+        #anecdotario-anverso * { box-sizing: border-box; font-family: Arial, Helvetica, sans-serif; }
+        #anecdotario-anverso * { margin: 0; padding: 0; }
+
+        #anecdotario-anverso .header-container { display: flex; align-items: center; margin-bottom: 25px; }
+        #anecdotario-anverso .logo-box { display: flex; flex-direction: column; align-items: center; margin-right: 15px; width: 70px; }
+        #anecdotario-anverso .logo-box svg { width: 50px; height: auto; fill: #005a40; margin-bottom: 2px; }
+        #anecdotario-anverso .logo-text { font-weight: bold; font-size: 16px; color: #005a40; letter-spacing: 0.5px; font-family: "Arial Black", sans-serif; }
+        #anecdotario-anverso .institution-titles { display: flex; flex-direction: column; font-size: 10.5px; line-height: 1.3; }
+        #anecdotario-anverso .main-title { text-align: center; font-weight: bold; font-size: 13px; margin-bottom: 25px; text-transform: uppercase; }
+
+        #anecdotario-anverso .info-row { display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 18px; width: 100%; }
+        #anecdotario-anverso .info-item { display: flex; align-items: flex-end; }
+        #anecdotario-anverso .info-label { white-space: nowrap; margin-right: 8px; margin-bottom: 4px; }
+        #anecdotario-anverso .info-line { border-bottom: 2px solid #000; text-align: center; font-weight: bold; padding-bottom: 2px; }
+
+        #anecdotario-anverso .eval-table { width: 100%; border-collapse: collapse; border: 1px solid #000; table-layout: fixed; }
+        #anecdotario-anverso .eval-table th, #anecdotario-anverso .eval-table td { border: 1px solid #000; vertical-align: middle; }
+        /* Divisores horizontales entre filas: 1px sólidas (línea delgada).
+           La causa real de que Diciembre II–IX no tuviera raya era que esas filas
+           no tenían celda de Diciembre (faltaba un <td></td>); ya se corrigió. */
+        #anecdotario-anverso .eval-table thead th { height: 110px; border-bottom: 1px solid #000; font-weight: normal; font-size: 10.5px; }
+        #anecdotario-anverso .eval-table thead th.title-concepto { font-size: 11.5px; }
+        /* Texto vertical de los meses: SOLO transform: rotate(-90deg), SIN writing-mode.
+           html2canvas no soporta writing-mode (lo ignora y deja el texto horizontal),
+           por lo que el rotate(180deg) anterior volteaba los meses boca abajo en el PDF.
+           Con rotate(-90deg) puro, el navegador y html2canvas renderizan igual: lectura
+           de abajo hacia arriba (se lee inclinando la cabeza a la derecha). */
+        #anecdotario-anverso .vertical-text {
+            display: inline-block;
+            transform: rotate(-90deg);
+            transform-origin: center center;
+            white-space: nowrap;
+            letter-spacing: 0.5px;
+        }
+        #anecdotario-anverso .eval-row td { height: 38px; }
+        #anecdotario-anverso .concept-cell { padding-left: 6px; font-size: 11.5px; }
+        #anecdotario-anverso .concept-content { display: flex; align-items: center; }
+        #anecdotario-anverso .roman-num { width: 25px; flex-shrink: 0; text-align: left; }
+
+        #anecdotario-anverso .footer-container { display: flex; justify-content: space-between; align-items: flex-start; margin-top: 5px; font-size: 9px; }
+        #anecdotario-anverso .footer-clave { text-align: right; line-height: 1.2; }
+
+        /* ============================================================
+           REVERSO  (estilos originales, alcance bajo #anecdotario-reverso)
+           ============================================================ */
+        #anecdotario-reverso.page,
+        #anecdotario-reverso * { box-sizing: border-box; font-family: Arial, Helvetica, sans-serif; }
+        #anecdotario-reverso * { margin: 0; padding: 0; }
+        #anecdotario-reverso .eval-table { width: 100%; flex-grow: 1; border-collapse: collapse; border: 1px solid #000; table-layout: fixed; }
+        #anecdotario-reverso .eval-table th, #anecdotario-reverso .eval-table td { border: 1px solid #000; }
+        #anecdotario-reverso .eval-table thead th { font-weight: normal; font-size: 12.1px; vertical-align: middle; text-align: center; }
+        #anecdotario-reverso .eval-table thead tr:first-child th { height: 35px; }
+        #anecdotario-reverso .eval-table thead tr:nth-child(2) th { height: 25px; font-size: 10.5px; }
+        /* Altura fija de las filas del cuerpo: antes no tenían altura y, con celdas
+           vacías, colapsaban a ~14px (filas "pequeñísimas"). 27px × 24 filas + encabezado
+           + pie rellenan la hoja Carta horizontal (816px). */
+        #anecdotario-reverso .eval-table tbody tr { height: 27px; }
+
+        /* Línea diagonal: SVG en línea (más fiable en html2canvas que un
+           background-image con data-URI de SVG) */
+        #anecdotario-reverso .diagonal { position: relative; }
+        #anecdotario-reverso .diag-line { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+        #anecdotario-reverso .diag-mes { position: absolute; top: 4px; left: 6px; font-size: 12.1px; }
+        #anecdotario-reverso .diag-dia { position: absolute; bottom: 4px; right: 6px; font-size: 12.1px; }
+        #anecdotario-reverso .diag-month { position: absolute; top: 4px; left: 6px; font-size: 11px; }
+
+        #anecdotario-reverso .footer-container { display: flex; justify-content: space-between; align-items: flex-end; margin-top: 20px; font-size: 9px; padding-bottom: 5px; }
+        #anecdotario-reverso .footer-left { width: 150px; }
+        #anecdotario-reverso .footer-center { display: flex; flex-direction: column; align-items: center; text-align: center; }
+        #anecdotario-reverso .sign-name { font-weight: bold; font-size: 11px; border-bottom: 1px solid #000; padding: 0 30px 2px; margin-bottom: 4px; }
+        #anecdotario-reverso .footer-right { width: 150px; text-align: right; line-height: 1.3; }
+
+        /* ============================================================
+           IMPRESIÓN (alternativa nativa al PDF por JS)
+           ============================================================ */
+        @media print {
+            @page { size: letter portrait; margin: 8mm; }
+            body { background: #fff !important; height: auto !important; overflow: visible !important; }
+            .header, .sidebar, .page-header, .btn-download, .menu-btn { display: none !important; }
+            .main-layout { display: block !important; }
+            .content { padding: 0 !important; overflow: visible !important; }
+            .container { max-width: none !important; padding: 0 !important; }
+            .page-viewport { overflow: visible !important; }
+            .page-scaler { transform: none !important; width: 100% !important; }
+            .page { width: 100% !important; min-height: 0 !important; margin: 0 !important; box-shadow: none !important; page-break-after: always; }
+            .page:last-child { page-break-after: auto; }
+        }
+    </style>
+</head>
+<body>
+
+    <header class="header">
+        <div class="header-left">
+            <button class="menu-btn" id="toggle-menu"><i data-lucide="menu"></i></button>
+            <img src="https://i.ibb.co/m5RgjgLq/LOGOTIPO2.png" alt="Logo" style="height: 35px; object-fit: contain;">
+            <h1 class="header-title">ANECDOTARIO</h1>
+        </div>
+        <div class="header-right">
+            <div class="user-initial" id="user-initial">U</div>
+            <img src="https://i.ibb.co/KcRX1LNZ/LOGOTIPO1.png" alt="User" height="35" style="border-radius:4px;">
+        </div>
+    </header>
+
+    <div class="main-layout">
+        <aside class="sidebar" id="sidebar"></aside>
+
+        <main class="content">
+            <div class="container">
+                <div class="page-header">
+                    <div class="page-header-text">
+                        <h1>Formato de Anecdotario <span class="ori-tag">Vertical</span></h1>
+                        <p>Revisa tu información. Elige cómo descargar tu anecdotario: PDF horizontal o PDF vertical.</p>
+                    </div>
+                    <a href="formato_anecdotario_horizontal.html" class="ori-switch">Ver formato horizontal →</a>
+                </div>
+
+                <div class="page-viewport" id="pageViewport">
+                    <div class="page-scaler" id="pageScaler" style="width: 816px;">
+
+                        <!-- ============================================================
+                             ANVERSO
+                             ============================================================ -->
+                        <div id="anecdotario-anverso" class="page vertical">
+
+                            <div class="header-container">
+                                <div class="logo-box">
+                                    <svg viewBox="0 0 100 100">
+                                        <rect x="10" y="25" width="80" height="50" rx="10" stroke="#005a40" stroke-width="6" fill="none"/>
+                                        <path d="M 25 45 Q 50 15 75 45 Q 50 75 25 45 Z" fill="#005a40"/>
+                                    </svg>
+                                    <div class="logo-text">IMSS</div>
+                                </div>
+                                <div class="institution-titles">
+                                    <span>INSTITUTO MEXICANO DEL SEGURO SOCIAL</span>
+                                    <span>DIRECCIÓN DE PRESTACIONES MÉDICAS</span>
+                                    <span>COORDINACIÓN DE ATENCIÓN INTEGRAL EN ALTA ESPECIALIDAD</span>
+                                </div>
+                            </div>
+
+                            <div class="main-title">
+                                ANECDOTARIO Y EVALUACIÓN DEL PERSONAL DE ENFERMERÍA
+                            </div>
+
+                            <!-- Primera línea de datos -->
+                            <div class="info-row">
+                                <div class="info-item">
+                                    <span class="info-label">Delegación:</span>
+                                    <div class="info-line" style="width: 100px;" id="val-delegacion">CDMX NORTE</div>
+                                </div>
+                                <div class="info-item" style="width: 55%; margin: 0 20px;">
+                                    <span class="info-label">Unidad de Servicios Médicos:</span>
+                                    <div class="info-line" style="flex-grow: 1;" id="val-unidad">U.M.A.E. HOSPITAL DE TRAUMATOLOGIA "DR. V.F.N."</div>
+                                </div>
+                                <div class="info-item">
+                                    <span class="info-label">Año:</span>
+                                    <div class="info-line" style="width: 60px;" id="val-ano">2026</div>
+                                </div>
+                            </div>
+
+                            <!-- Segunda línea de datos -->
+                            <div class="info-row" style="margin-bottom: 25px;">
+                                <div class="info-item" style="flex: 0 0 34%; padding-right: 15px;">
+                                    <span class="info-label">Nombre:</span>
+                                    <div class="info-line" style="flex-grow: 1;" id="val-nombre">&nbsp;</div>
+                                </div>
+                                <div class="info-item" style="flex: 0 0 22%; padding-right: 15px;">
+                                    <span class="info-label">Matrícula:</span>
+                                    <div class="info-line" style="flex-grow: 1;" id="val-matricula">&nbsp;</div>
+                                </div>
+                                <div class="info-item" style="flex: 0 0 22%; padding-right: 15px;">
+                                    <span class="info-label">Categoría:</span>
+                                    <div class="info-line" style="flex-grow: 1;" id="val-categoria">&nbsp;</div>
+                                </div>
+                                <div class="info-item" style="flex: 0 0 22%;">
+                                    <span class="info-label">CURP:</span>
+                                    <div class="info-line" style="flex-grow: 1;" id="val-curp">&nbsp;</div>
+                                </div>
+                            </div>
+
+                            <!-- Tabla Principal -->
+                            <table class="eval-table">
+                                <colgroup>
+                                    <col style="width: 11%;">
+                                    <col style="width: 15%;">
+                                    <col style="width: 6.16%;">
+                                    <col style="width: 6.16%;">
+                                    <col style="width: 6.16%;">
+                                    <col style="width: 6.16%;">
+                                    <col style="width: 6.16%;">
+                                    <col style="width: 6.16%;">
+                                    <col style="width: 6.16%;">
+                                    <col style="width: 6.16%;">
+                                    <col style="width: 6.16%;">
+                                    <col style="width: 6.16%;">
+                                    <col style="width: 6.16%;">
+                                    <col style="width: 6.16%;">
+                                </colgroup>
+                                <thead>
+                                    <tr>
+                                        <th colspan="2" class="title-concepto">CONCEPTO</th>
+                                        <th><div class="vertical-text">ENERO</div></th>
+                                        <th><div class="vertical-text">FEBRERO</div></th>
+                                        <th><div class="vertical-text">MARZO</div></th>
+                                        <th><div class="vertical-text">ABRIL</div></th>
+                                        <th><div class="vertical-text">MAYO</div></th>
+                                        <th><div class="vertical-text">JUNIO</div></th>
+                                        <th><div class="vertical-text">JULIO</div></th>
+                                        <th><div class="vertical-text">AGOSTO</div></th>
+                                        <th><div class="vertical-text">SEPTIEMBRE</div></th>
+                                        <th><div class="vertical-text">OCTUBRE</div></th>
+                                        <th><div class="vertical-text">NOVIEMBRE</div></th>
+                                        <th><div class="vertical-text">DICIEMBRE</div></th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr class="eval-row"><td colspan="2" class="concept-cell"><div class="concept-content"><div class="roman-num">I</div><div>Conocimiento del Trabajo</div></div></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+                                    <tr class="eval-row"><td colspan="2" class="concept-cell"><div class="concept-content"><div class="roman-num">II</div><div>Calidad del Trabajo</div></div></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+                                    <tr class="eval-row"><td colspan="2" class="concept-cell"><div class="concept-content"><div class="roman-num">III</div><div>Interés y participación en el trabajo</div></div></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+                                    <tr class="eval-row"><td colspan="2" class="concept-cell"><div class="concept-content"><div class="roman-num">IV</div><div>Responsabilidad</div></div></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+                                    <tr class="eval-row"><td colspan="2" class="concept-cell"><div class="concept-content"><div class="roman-num">V</div><div>Creatividad</div></div></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+                                    <tr class="eval-row"><td colspan="2" class="concept-cell"><div class="concept-content"><div class="roman-num">VI</div><div>Comunicación</div></div></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+                                    <tr class="eval-row"><td colspan="2" class="concept-cell"><div class="concept-content"><div class="roman-num">VII</div><div>Productividad</div></div></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+                                    <tr class="eval-row"><td colspan="2" class="concept-cell"><div class="concept-content"><div class="roman-num">VIII</div><div>Capacitación Continua</div></div></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+                                    <tr class="eval-row"><td colspan="2" class="concept-cell"><div class="concept-content"><div class="roman-num">IX</div><div>Relaciones humanas (Pacientes,<br>familiares y compañeros)</div></div></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+
+                                    <tr class="eval-row">
+                                        <td rowspan="3" style="text-align: center; font-size: 11.5px;"><div style="display: flex; justify-content: center; align-items: center; gap: 8px;"><span>X</span><span>Disciplina</span></div></td>
+                                        <td class="concept-cell">Uniforme</td>
+                                        <td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td>
+                                    </tr>
+                                    <tr class="eval-row"><td class="concept-cell">Presentación al servicio</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+                                    <tr class="eval-row"><td class="concept-cell">Enlace de Turno</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+                                </tbody>
+                            </table>
+
+                            <div class="footer-container">
+                                <div>Anverso</div>
+                                <div class="footer-clave">
+                                    <div>2660-009-114</div>
+                                    <div>CLAVE: 2660-003-053</div>
+                                </div>
+                            </div>
+                        </div>
+                        <!-- /ANVERSO -->
+
+                        <!-- ============================================================
+                             REVERSO
+                             ============================================================ -->
+                        <div id="anecdotario-reverso" class="page vertical">
+
+                            <table class="eval-table">
+                                <colgroup>
+                                    <col style="width: 10%;">
+                                    <col style="width: 35%;">
+                                    <col style="width: 31%;">
+                                    <col style="width: 12%;">
+                                    <col style="width: 12%;">
+                                </colgroup>
+                                <thead>
+                                    <tr>
+                                        <th rowspan="2" class="diagonal">
+                                            <svg class="diag-line" viewBox="0 0 100 100" preserveAspectRatio="none"><line x1="0" y1="100" x2="100" y2="0" stroke="black" stroke-width="0.7"/></svg>
+                                            <span class="diag-mes">Mes</span>
+                                            <span class="diag-dia">Día</span>
+                                        </th>
+                                        <th rowspan="2">Anécdota</th>
+                                        <th rowspan="2">Área de Responsabilidad</th>
+                                        <th colspan="2">Firma y Matrícula</th>
+                                    </tr>
+                                    <tr>
+                                        <th>Persona Evaluada</th>
+                                        <th>Persona que Evalúa</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr><td rowspan="2" class="diagonal"><svg class="diag-line" viewBox="0 0 100 100" preserveAspectRatio="none"><line x1="0" y1="100" x2="100" y2="0" stroke="black" stroke-width="0.7"/></svg><span class="diag-month">Enero</span></td><td rowspan="2"></td><td rowspan="2"></td><td></td><td></td></tr>
+                                    <tr><td></td><td></td></tr>
+                                    <tr><td rowspan="2" class="diagonal"><svg class="diag-line" viewBox="0 0 100 100" preserveAspectRatio="none"><line x1="0" y1="100" x2="100" y2="0" stroke="black" stroke-width="0.7"/></svg><span class="diag-month">Febrero</span></td><td rowspan="2"></td><td rowspan="2"></td><td></td><td></td></tr>
+                                    <tr><td></td><td></td></tr>
+                                    <tr><td rowspan="2" class="diagonal"><svg class="diag-line" viewBox="0 0 100 100" preserveAspectRatio="none"><line x1="0" y1="100" x2="100" y2="0" stroke="black" stroke-width="0.7"/></svg><span class="diag-month">Marzo</span></td><td rowspan="2"></td><td rowspan="2"></td><td></td><td></td></tr>
+                                    <tr><td></td><td></td></tr>
+                                    <tr><td rowspan="2" class="diagonal"><svg class="diag-line" viewBox="0 0 100 100" preserveAspectRatio="none"><line x1="0" y1="100" x2="100" y2="0" stroke="black" stroke-width="0.7"/></svg><span class="diag-month">Abril</span></td><td rowspan="2"></td><td rowspan="2"></td><td></td><td></td></tr>
+                                    <tr><td></td><td></td></tr>
+                                    <tr><td rowspan="2" class="diagonal"><svg class="diag-line" viewBox="0 0 100 100" preserveAspectRatio="none"><line x1="0" y1="100" x2="100" y2="0" stroke="black" stroke-width="0.7"/></svg><span class="diag-month">Mayo</span></td><td rowspan="2"></td><td rowspan="2"></td><td></td><td></td></tr>
+                                    <tr><td></td><td></td></tr>
+                                    <tr><td rowspan="2" class="diagonal"><svg class="diag-line" viewBox="0 0 100 100" preserveAspectRatio="none"><line x1="0" y1="100" x2="100" y2="0" stroke="black" stroke-width="0.7"/></svg><span class="diag-month">Junio</span></td><td rowspan="2"></td><td rowspan="2"></td><td></td><td></td></tr>
+                                    <tr><td></td><td></td></tr>
+                                    <tr><td rowspan="2" class="diagonal"><svg class="diag-line" viewBox="0 0 100 100" preserveAspectRatio="none"><line x1="0" y1="100" x2="100" y2="0" stroke="black" stroke-width="0.7"/></svg><span class="diag-month">Julio</span></td><td rowspan="2"></td><td rowspan="2"></td><td></td><td></td></tr>
+                                    <tr><td></td><td></td></tr>
+                                    <tr><td rowspan="2" class="diagonal"><svg class="diag-line" viewBox="0 0 100 100" preserveAspectRatio="none"><line x1="0" y1="100" x2="100" y2="0" stroke="black" stroke-width="0.7"/></svg><span class="diag-month">Agosto</span></td><td rowspan="2"></td><td rowspan="2"></td><td></td><td></td></tr>
+                                    <tr><td></td><td></td></tr>
+                                    <tr><td rowspan="2" class="diagonal"><svg class="diag-line" viewBox="0 0 100 100" preserveAspectRatio="none"><line x1="0" y1="100" x2="100" y2="0" stroke="black" stroke-width="0.7"/></svg><span class="diag-month">Septiembre</span></td><td rowspan="2"></td><td rowspan="2"></td><td></td><td></td></tr>
+                                    <tr><td></td><td></td></tr>
+                                    <tr><td rowspan="2" class="diagonal"><svg class="diag-line" viewBox="0 0 100 100" preserveAspectRatio="none"><line x1="0" y1="100" x2="100" y2="0" stroke="black" stroke-width="0.7"/></svg><span class="diag-month">Octubre</span></td><td rowspan="2"></td><td rowspan="2"></td><td></td><td></td></tr>
+                                    <tr><td></td><td></td></tr>
+                                    <tr><td rowspan="2" class="diagonal"><svg class="diag-line" viewBox="0 0 100 100" preserveAspectRatio="none"><line x1="0" y1="100" x2="100" y2="0" stroke="black" stroke-width="0.7"/></svg><span class="diag-month">Noviembre</span></td><td rowspan="2"></td><td rowspan="2"></td><td></td><td></td></tr>
+                                    <tr><td></td><td></td></tr>
+                                    <tr><td rowspan="2" class="diagonal"><svg class="diag-line" viewBox="0 0 100 100" preserveAspectRatio="none"><line x1="0" y1="100" x2="100" y2="0" stroke="black" stroke-width="0.7"/></svg><span class="diag-month">Diciembre</span></td><td rowspan="2"></td><td rowspan="2"></td><td></td><td></td></tr>
+                                    <tr><td></td><td></td></tr>
+                                </tbody>
+                            </table>
+
+                            <div class="footer-container">
+                                <div class="footer-left">Reverso</div>
+                                <div class="footer-center">
+                                    <div class="sign-name" id="val-jefe">MTRA. JUDITH SILVA CORTÉS</div>
+                                    <div>Nombre y firma de Jefe de Enfermeras</div>
+                                </div>
+                                <div class="footer-right">
+                                    <div>2660-009-114</div>
+                                    <div>Clave: 2260-003-053</div>
+                                </div>
+                            </div>
+                        </div>
+                        <!-- /REVERSO -->
+
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- BOTONES FLOTANTES (igual que formato_kardex) -->
+    <a href="anecdotario.html" class="btn-back">
+        <i data-lucide="arrow-left"></i> Regresar APP
+    </a>
+    <div class="download-group">
+        <button id="btnDescargarH" class="btn-download btn-h">
+            <i data-lucide="download"></i> Descargar PDF Horizontal
+        </button>
+        <button id="btnDescargarV" class="btn-download btn-v">
+            <i data-lucide="download"></i> Descargar PDF Vertical
+        </button>
+    </div>
+
+    <script>
+        // VALIDACIÓN DE SESIÓN ACTIVA
+        if (!localStorage.getItem('usuario')) {
+            window.location.href = 'index.html';
+        }
+
+        // Configuración de Firebase (mismo proyecto que el resto de la app)
+        const firebaseConfig = {
+          apiKey: "AIzaSyBlrkgm8k0veEjLaQeiAUHMiU6TPln9HKs",
+          authDomain: "enfermeria-7e72e.firebaseapp.com",
+          projectId: "enfermeria-7e72e",
+          storageBucket: "enfermeria-7e72e.firebasestorage.app",
+          messagingSenderId: "835871995478",
+          appId: "1:835871995478:web:9f9d9bbf253a5ff047edf7",
+          measurementId: "G-0KXWK8L79Z"
+        };
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.firestore();
+
+        const nombreUsuario = localStorage.getItem('nombre') || 'Usuario';
+        document.getElementById('user-initial').innerText = nombreUsuario.charAt(0).toUpperCase();
+
+        // Orientación de la hoja en PANTALLA para este archivo.
+        // 'h' = Carta horizontal (1056x816), 'v' = Carta vertical (816x1056).
+        // La descarga puede generar AMBAS orientaciones (ver descargarPDF).
+        const SCREEN_ORIENTATION = 'v';
+        const SCREEN_PAGE_W = SCREEN_ORIENTATION === 'v' ? 816 : 1056;
+
+        // Datos cargados para esta hoja
+        let loadedData = null;
+
+        // ---- Helper: leer parámetros de la URL (?nombre=...&curp=...) ----
+        function getUrlParams() {
+            return new URLSearchParams(window.location.search);
+        }
+
+        // ---- Llenar los campos del anverso (y jefe del reverso) ----
+        function pintarDatos(data) {
+            const set = (id, val) => {
+                const el = document.getElementById(id);
+                if (el) el.textContent = (val && String(val).trim()) ? val : '\u00A0';
+            };
+            set('val-delegacion', data.delegacion);
+            set('val-unidad', data.unidad);
+            set('val-ano', data.ano || new Date().getFullYear());
+            set('val-nombre', data.nombre);
+            set('val-matricula', data.matricula);
+            set('val-categoria', data.categoria);
+            set('val-curp', data.curp);
+            // Jefe de Enfermeras en el reverso: dato institucional (config), no de kardex
+            set('val-jefe', data.jefe_enfermeras || data.jefe);
+        }
+
+        // ---- Vista previa responsiva: escala las hojas al ancho disponible ----
+        function fitPages() {
+            const viewport = document.getElementById('pageViewport');
+            const scaler = document.getElementById('pageScaler');
+            if (!viewport || !scaler) return;
+            const PAGE_W = SCREEN_PAGE_W;
+            const avail = viewport.clientWidth;
+            const scale = Math.min(1, avail / PAGE_W);
+            scaler.style.transform = `scale(${scale})`;
+            // La transformación no cambia la caja de layout: ajustamos la altura
+            const naturalH = scaler.offsetHeight; // altura sin escalar
+            viewport.style.height = (naturalH * scale) + 'px';
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            // Cargar menú lateral
+            fetch('menu.html').then(res => res.text()).then(html => {
+                document.getElementById('sidebar').innerHTML = html;
+                lucide.createIcons();
+                const link = document.getElementById('link-anecdotario');
+                if (link) link.classList.add('active');
+            });
+
+            document.getElementById('toggle-menu').addEventListener('click', () => {
+                document.getElementById('sidebar').classList.toggle('open');
+            });
+
+            // Botones de descarga: el usuario elige horizontal o vertical
+            document.getElementById('btnDescargarH').addEventListener('click', () => descargarPDF('h'));
+            document.getElementById('btnDescargarV').addEventListener('click', () => descargarPDF('v'));
+
+            // ---- Recolección de datos: URL params -> localStorage -> Firebase ----
+            const params = getUrlParams();
+            const lsData = localStorage.getItem('anecdotarioDatos');
+            const lsParsed = lsData ? JSON.parse(lsData) : {};
+            const kardexLs = localStorage.getItem('kardexDatos');
+            const kardexParsed = kardexLs ? JSON.parse(kardexLs) : {};
+
+            // Prioridad: URL params > anecdotario guardado > datos del kardex (mismo trabajador)
+            const merged = {
+                delegacion: params.get('delegacion') || lsParsed.delegacion || kardexParsed.delegacion || '',
+                unidad: params.get('unidad') || lsParsed.unidad || kardexParsed.unidad || '',
+                nombre: params.get('nombre') || lsParsed.nombre || kardexParsed.nombre || '',
+                matricula: params.get('matricula') || lsParsed.matricula || kardexParsed.matricula || '',
+                categoria: params.get('categoria') || lsParsed.categoria || kardexParsed.categoria || '',
+                curp: params.get('curp') || lsParsed.curp || kardexParsed.curp || '',
+                ano: params.get('ano') || lsParsed.ano || new Date().getFullYear()
+            };
+
+            // Delegación / Unidad / Jefe vienen de la configuración institucional (Datos Generales)
+            db.collection('configuracion').doc('datos_generales').get().then(doc => {
+                if (doc.exists) {
+                    const c = doc.data();
+                    if (c.delegacion) merged.delegacion = merged.delegacion || c.delegacion;
+                    if (!merged.delegacion && c.delegacion) merged.delegacion = c.delegacion;
+                    // Si no había valor del trabajador, usar el de configuración
+                    merged.delegacion = merged.delegacion || c.delegacion || '';
+                    merged.unidad = merged.unidad || c.unidad || '';
+                    merged.jefe_enfermeras = c.jefe_enfermeras || '';
+                }
+                loadedData = merged;
+                pintarDatos(merged);
+                fitPages();
+            }).catch(err => {
+                console.error('Error al cargar configuración:', err);
+                loadedData = merged;
+                pintarDatos(merged);
+                fitPages();
+            });
+
+            window.addEventListener('resize', fitPages);
+        });
+
+        // ============================================================
+        //  DESCARGA DE PDF IDÉNTICA EN CELULAR, TABLET Y COMPUTADORA
+        //  Técnica: clonar cada hoja (.page) en un contenedor off-screen
+        //  con ancho FIJO (1056px horizontal / 816px vertical), renderizar
+        //  con html2canvas (scale 2) y embeber la imagen en un jsPDF Letter
+        //  (landscape para horizontal, portrait para vertical).
+        //  - Anverso  -> página 1
+        //  - Reverso  -> página 2
+        // ============================================================
+        function renderizarPagina(elem, orientation) {
+            // orientation: 'h' = Carta horizontal (1056px), 'v' = Carta vertical (816px)
+            const PAGE_W = orientation === 'v' ? 816 : 1056;
+            const wrapper = document.createElement('div');
+            wrapper.style.position = 'absolute';
+            wrapper.style.top = '-9999px';
+            wrapper.style.left = '-9999px';
+            wrapper.style.width = PAGE_W + 'px';
+            wrapper.style.background = '#ffffff';
+
+            const clone = elem.cloneNode(true);
+            clone.style.transform = 'none';        // quita el escalado de vista previa
+            clone.style.width = PAGE_W + 'px';
+            clone.style.minWidth = PAGE_W + 'px';
+            clone.style.maxWidth = PAGE_W + 'px';
+            clone.style.margin = '0';
+            // Aplica la variante vertical al clon si se pidió esa orientación
+            // (independientemente de la que se muestre en pantalla).
+            if (orientation === 'v') clone.classList.add('vertical');
+            else clone.classList.remove('vertical');
+
+            // Líneas de tabla finas SOLO en el PDF: en pantalla se conservan a 1px
+            // (border-collapse) para que la tabla se vea clara al previsualizar.
+            // html2canvas NO colapsa border-collapse: dibuja el borde de cada celda
+            // vecina por separado, así que un borde de 1px entre dos celdas se vuelve
+            // 2px de trazo (4px en canvas @ scale 2) => se ve "negrita". Solución:
+            // en el clon, pasar a border-collapse:separate y dejar cada celda con
+            // SOLO border-right + border-bottom (y la tabla con solo left + top).
+            // Así cada línea interna es un único borde de 1px => ~2px en canvas,
+            // igual de fino que las diagonales de Mes/Día (SVG sw=0.7).
+            // El override vive en el wrapper off-screen y se elimina con él; la vista
+            // en pantalla no se ve afectada.
+            clone.classList.add('pdf-thin-borders');
+            const thinStyle = document.createElement('style');
+            thinStyle.textContent =
+                '.pdf-thin-borders .eval-table { border-collapse: separate !important; border-spacing: 0 !important; border-right: 0 !important; border-bottom: 0 !important; }' +
+                '.pdf-thin-borders .eval-table th, .pdf-thin-borders .eval-table td { border-left: 0 !important; border-top: 0 !important; border-right: 1px solid #000 !important; border-bottom: 1px solid #000 !important; }';
+            wrapper.appendChild(thinStyle);
+
+            wrapper.appendChild(clone);
+            document.body.appendChild(wrapper);
+
+            return html2canvas(clone, {
+                scale: 2,            // 192 DPI en Carta: nitidez suficiente para impresión
+                useCORS: true,
+                backgroundColor: '#ffffff',
+                windowWidth: PAGE_W,
+                width: PAGE_W
+            }).then(canvas => {
+                document.body.removeChild(wrapper);
+                return canvas;
+            }).catch(err => {
+                if (document.body.contains(wrapper)) document.body.removeChild(wrapper);
+                throw err;
+            });
+        }
+
+        function pegarCanvasEnPdf(pdf, canvas) {
+            const pdfW = pdf.internal.pageSize.getWidth();
+            const pdfH = pdf.internal.pageSize.getHeight();
+            const imgW = canvas.width;
+            const imgH = canvas.height;
+            const ratio = Math.min(pdfW / imgW, pdfH / imgH);
+            const w = imgW * ratio;
+            const h = imgH * ratio;
+            const x = (pdfW - w) / 2;
+            const y = (pdfH - h) / 2;
+            // JPEG (q=0.92) en vez de PNG: el PNG de texto anti-alias queda enorme
+            // (decenas de MB). JPEG mantiene texto y líneas nítidos a ~192 DPI y
+            // reduce el archivo a unos pocos MB, apto para descarga en celular.
+            pdf.addImage(canvas.toDataURL('image/jpeg', 0.92), 'JPEG', x, y, w, h, undefined, 'FAST');
+        }
+
+        function descargarPDF(orientation) {
+            // orientation: 'h' (Carta horizontal) o 'v' (Carta vertical)
+            const group = document.querySelector('.download-group');
+            const buttons = group ? Array.from(group.querySelectorAll('.btn-download')) : [];
+            const setBusy = (busy) => { buttons.forEach(b => { b.disabled = busy; }); };
+            setBusy(true);
+
+            const { jsPDF } = window.jspdf;
+            const pdf = new jsPDF(orientation === 'v' ? 'p' : 'l', 'pt', 'letter'); // Carta horizontal o vertical
+
+            const anverso = document.getElementById('anecdotario-anverso');
+            const reverso = document.getElementById('anecdotario-reverso');
+
+            renderizarPagina(anverso, orientation).then(canvas1 => {
+                pegarCanvasEnPdf(pdf, canvas1);
+                pdf.addPage();
+                return renderizarPagina(reverso, orientation);
+            }).then(canvas2 => {
+                pegarCanvasEnPdf(pdf, canvas2);
+
+                // Nombre de archivo: Categoría - Nombre - Matrícula - Orientación
+                const oriLabel = orientation === 'v' ? 'Vertical' : 'Horizontal';
+                let filename = `Anecdotario_Enfermeria_${oriLabel}.pdf`;
+                if (loadedData && (loadedData.nombre || loadedData.matricula)) {
+                    const cat = (loadedData.categoria || 'CAT').replace(/[\\\/]/g, '-');
+                    const nom = (loadedData.nombre || 'SIN_NOMBRE').replace(/[\\\/]/g, '-');
+                    const mat = loadedData.matricula || '';
+                    filename = `Anecdotario - ${cat} - ${nom} - ${mat} - ${oriLabel}.pdf`;
+                }
+
+                pdf.save(filename);
+                setBusy(false);
+                lucide.createIcons();
+            }).catch(err => {
+                console.error(err);
+                alert('Error al generar el PDF. Revisa la consola.');
+                setBusy(false);
+                lucide.createIcons();
+            });
+        }
+    </script>
+
+</body>
+</html>

@@ -124,20 +124,6 @@
                         </div>
                     </div>
 
-                    <h3 class="section-title" style="margin-top: 20px;"><i data-lucide="building"></i> Datos institucionales (de Datos Generales)</h3>
-                    <div class="auto-note"><i data-lucide="info" style="width:14px;height:14px;"></i> Estos campos se autollenan desde la configuración general y no se editan aquí.</div>
-
-                    <div class="grid-2">
-                        <div class="form-group">
-                            <label class="form-label">Delegación</label>
-                            <input type="text" class="form-input" id="delegacion" name="delegacion" disabled placeholder="Cargando…">
-                        </div>
-                        <div class="form-group">
-                            <label class="form-label">Unidad de Servicios Médicos</label>
-                            <input type="text" class="form-input" id="unidad" name="unidad" disabled placeholder="Cargando…">
-                        </div>
-                    </div>
-
                     <div class="action-buttons">
                         <button type="button" class="btn-cancelar" onclick="limpiarFormulario()"><i data-lucide="x"></i> Cancelar</button>
                         <button type="submit" class="btn-guardar" id="btn-guardar"><i data-lucide="send"></i> Enviar anecdotario</button>
@@ -186,6 +172,9 @@
             });
 
             // 1) Autollenar Delegación y Unidad desde Firebase (configuracion/datos_generales)
+            // 1) Traer solo el Jefe de Enfermeras desde la configuración institucional.
+            //    Delegación y Unidad ya no se muestran aquí: el usuario las captura en
+            //    "Datos Generales" y el formato las toma de ahí / de estos datos al enviar.
             db.collection('configuracion').doc('datos_generales').get().then(doc => {
                 if (doc.exists) {
                     const c = doc.data();
@@ -194,28 +183,13 @@
                         unidad: c.unidad || '',
                         jefe_enfermeras: c.jefe_enfermeras || ''
                     };
-                    document.getElementById('delegacion').value = configInstitucional.delegacion || '—';
-                    document.getElementById('unidad').value = configInstitucional.unidad || '—';
-                } else {
-                    document.getElementById('delegacion').value = '— sin configurar —';
-                    document.getElementById('unidad').value = '— sin configurar —';
                 }
             }).catch(err => {
                 console.error('Error al cargar configuración:', err);
-                document.getElementById('delegacion').value = '— error —';
-                document.getElementById('unidad').value = '— error —';
             });
 
-            // 2) Precargar datos del trabajador si ya existe un anecdotario o un kardex guardado
-            const anecLs = localStorage.getItem('anecdotarioDatos');
-            const anecParsed = anecLs ? JSON.parse(anecLs) : {};
-            const kardexLs = localStorage.getItem('kardexDatos');
-            const kardexParsed = kardexLs ? JSON.parse(kardexLs) : {};
-
-            document.getElementById('nombre').value = anecParsed.nombre || kardexParsed.nombre || '';
-            document.getElementById('matricula').value = anecParsed.matricula || kardexParsed.matricula || '';
-            document.getElementById('categoria').value = anecParsed.categoria || kardexParsed.categoria || '';
-            document.getElementById('curp').value = anecParsed.curp || kardexParsed.curp || '';
+            // 2) El formulario inicia VACÍO: no se precargan datos del último usuario
+            //    (mismo comportamiento que kardex.html). Los datos solo se guardan al enviar.
 
             // 3) Envío del cuestionario (mismo patrón que el kardex)
             document.getElementById('capturaForm').addEventListener('submit', function(e) {
@@ -246,17 +220,17 @@
                 const docId = datos.matricula || 'datosTrabajador';
                 db.collection('anecdotario').doc(docId).set(datos)
                     .then(() => {
-                        // Redirige al formato y dispara la descarga del PDF (?auto=1)
+                        // Redirige al formato; el usuario descarga el PDF con el botón flotante
                         setTimeout(() => {
-                            window.location.href = 'formato_anecdotario.html?auto=1';
+                            window.location.href = 'formato_anecdotario.html';
                         }, 400);
                     })
                     .catch(error => {
                         console.error('Error guardando en Firebase:', error);
-                        // Aun si Firebase falla, permitimos generar el PDF con los datos locales
+                        // Aun si Firebase falla, permitimos abrir el formato con los datos locales
                         alert('No se pudo guardar en la base de datos, pero se generará el formato con los datos ingresados.');
                         setTimeout(() => {
-                            window.location.href = 'formato_anecdotario.html?auto=1';
+                            window.location.href = 'formato_anecdotario.html';
                         }, 400);
                     });
             });
@@ -264,9 +238,6 @@
 
         function limpiarFormulario() {
             document.getElementById('capturaForm').reset();
-            // Conservar los campos autollenados (delegación/unidad) tras el reset
-            document.getElementById('delegacion').value = configInstitucional.delegacion || '—';
-            document.getElementById('unidad').value = configInstitucional.unidad || '—';
             window.scrollTo({ top: 0, behavior: 'smooth' });
         }
     </script>

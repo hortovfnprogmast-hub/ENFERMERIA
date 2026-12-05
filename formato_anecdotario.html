@@ -56,11 +56,28 @@
         .page-header-text h1 { font-size: 22px; color: var(--primary-blue); margin: 0 0 5px 0; font-weight: 800; }
         .page-header-text p { color: var(--text-muted); margin: 0; font-size: 13px; }
 
-        /* Botón de descarga (mismo estilo que formato_kardex) */
-        .btn-download { background-color: var(--danger); color: white; border: none; padding: 12px 20px; font-size: 16px; font-weight: bold; border-radius: 8px; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; transition: background-color 0.2s; }
+        /* BOTONES FLOTANTES (idénticos a formato_kardex): Regresar APP abajo-izquierda,
+           Descargar abajo-derecha. El botón rojo del encabezado se eliminó. */
+        .btn-back {
+            position: fixed; bottom: 30px; left: 30px;
+            background-color: var(--primary-blue); color: white; border: none;
+            padding: 12px 20px; font-size: 16px; font-weight: bold;
+            border-radius: 8px; cursor: pointer; display: flex; align-items: center;
+            gap: 8px; box-shadow: 0 4px 8px rgba(0,0,0,0.3);
+            transition: background-color 0.3s; z-index: 1000; text-decoration: none;
+        }
+        .btn-back:hover { background-color: #1a2a6e; }
+
+        .btn-download {
+            position: fixed; bottom: 30px; right: 30px;
+            background-color: #FF0000; color: white; border: none;
+            padding: 12px 20px; font-size: 16px; font-weight: bold;
+            border-radius: 8px; cursor: pointer; display: flex; align-items: center;
+            gap: 8px; box-shadow: 0 4px 8px rgba(0,0,0,0.3);
+            transition: background-color 0.3s; z-index: 1000;
+        }
         .btn-download:hover { background-color: #cc0000; }
         .btn-download:disabled { background-color: #aa3333; cursor: not-allowed; }
-        .btn-download i { width: 20px; height: 20px; }
 
         /* ============================================================
            HOJA DE TRABAJO: cada .page = 1 hoja Carta Horizontal
@@ -107,6 +124,10 @@
 
         #anecdotario-anverso .eval-table { width: 100%; border-collapse: collapse; border: 2px solid #000; table-layout: fixed; }
         #anecdotario-anverso .eval-table th, #anecdotario-anverso .eval-table td { border: 1px solid #000; vertical-align: middle; }
+        /* Divisores horizontales entre filas del cuerpo a 2px sólidas: a 1px se volvían
+           tenues tras html2canvas+JPEG y se percibían ausentes (II–IX). Con border-collapse
+           el borde más ancho (2px) gana en el borde compartido entre filas. */
+        #anecdotario-anverso .eval-table tbody td { border-top: 2px solid #000; }
         #anecdotario-anverso .eval-table thead th { height: 110px; border-bottom: 2px solid #000; font-weight: normal; font-size: 10.5px; }
         #anecdotario-anverso .eval-table thead th.title-concepto { font-size: 11.5px; }
         /* Texto vertical de los meses: SOLO transform: rotate(-90deg), SIN writing-mode.
@@ -198,11 +219,8 @@
                 <div class="page-header">
                     <div class="page-header-text">
                         <h1>Formato de Anecdotario</h1>
-                        <p>Anecdotario y Evaluación del Personal de Enfermería — Carta horizontal, anverso y reverso.</p>
+                        <p>Revisa tu información. Si necesitas hacer un cambio, da clic en "Regresar APP".</p>
                     </div>
-                    <button id="btnDescargar" class="btn-download">
-                        <i data-lucide="download"></i> Descargar PDF
-                    </button>
                 </div>
 
                 <div class="page-viewport" id="pageViewport">
@@ -411,6 +429,14 @@
         </main>
     </div>
 
+    <!-- BOTONES FLOTANTES (igual que formato_kardex) -->
+    <a href="anecdotario.html" class="btn-back">
+        <i data-lucide="arrow-left"></i> Regresar APP
+    </a>
+    <button id="btnDescargar" class="btn-download">
+        <i data-lucide="download"></i> Descargar
+    </button>
+
     <script>
         // VALIDACIÓN DE SESIÓN ACTIVA
         if (!localStorage.getItem('usuario')) {
@@ -520,19 +546,11 @@
                 loadedData = merged;
                 pintarDatos(merged);
                 fitPages();
-
-                // Descarga automática si venimos de "Enviar anecdotario" (auto=1 en la URL)
-                if (params.get('auto') === '1') {
-                    setTimeout(descargarPDF, 900);
-                }
             }).catch(err => {
                 console.error('Error al cargar configuración:', err);
                 loadedData = merged;
                 pintarDatos(merged);
                 fitPages();
-                if (params.get('auto') === '1') {
-                    setTimeout(descargarPDF, 900);
-                }
             });
 
             window.addEventListener('resize', fitPages);

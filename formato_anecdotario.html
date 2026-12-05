@@ -579,6 +579,24 @@
             clone.style.maxWidth = PAGE_W + 'px';
             clone.style.margin = '0';
 
+            // Líneas de tabla finas SOLO en el PDF: en pantalla se conservan a 1px
+            // (border-collapse) para que la tabla se vea clara al previsualizar.
+            // html2canvas NO colapsa border-collapse: dibuja el borde de cada celda
+            // vecina por separado, así que un borde de 1px entre dos celdas se vuelve
+            // 2px de trazo (4px en canvas @ scale 2) => se ve "negrita". Solución:
+            // en el clon, pasar a border-collapse:separate y dejar cada celda con
+            // SOLO border-right + border-bottom (y la tabla con solo left + top).
+            // Así cada línea interna es un único borde de 1px => ~2px en canvas,
+            // igual de fino que las diagonales de Mes/Día (SVG sw=0.7).
+            // El override vive en el wrapper off-screen y se elimina con él; la vista
+            // en pantalla no se ve afectada.
+            clone.classList.add('pdf-thin-borders');
+            const thinStyle = document.createElement('style');
+            thinStyle.textContent =
+                '.pdf-thin-borders .eval-table { border-collapse: separate !important; border-spacing: 0 !important; border-right: 0 !important; border-bottom: 0 !important; }' +
+                '.pdf-thin-borders .eval-table th, .pdf-thin-borders .eval-table td { border-left: 0 !important; border-top: 0 !important; border-right: 1px solid #000 !important; border-bottom: 1px solid #000 !important; }';
+            wrapper.appendChild(thinStyle);
+
             wrapper.appendChild(clone);
             document.body.appendChild(wrapper);
 

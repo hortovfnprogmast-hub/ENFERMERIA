@@ -122,13 +122,12 @@
         #anecdotario-anverso .info-label { white-space: nowrap; margin-right: 8px; margin-bottom: 4px; }
         #anecdotario-anverso .info-line { border-bottom: 2px solid #000; text-align: center; font-weight: bold; padding-bottom: 2px; }
 
-        #anecdotario-anverso .eval-table { width: 100%; border-collapse: collapse; border: 2px solid #000; table-layout: fixed; }
+        #anecdotario-anverso .eval-table { width: 100%; border-collapse: collapse; border: 1px solid #000; table-layout: fixed; }
         #anecdotario-anverso .eval-table th, #anecdotario-anverso .eval-table td { border: 1px solid #000; vertical-align: middle; }
-        /* Divisores horizontales entre filas del cuerpo a 2px sólidas: a 1px se volvían
-           tenues tras html2canvas+JPEG y se percibían ausentes (II–IX). Con border-collapse
-           el borde más ancho (2px) gana en el borde compartido entre filas. */
-        #anecdotario-anverso .eval-table tbody td { border-top: 2px solid #000; }
-        #anecdotario-anverso .eval-table thead th { height: 110px; border-bottom: 2px solid #000; font-weight: normal; font-size: 10.5px; }
+        /* Divisores horizontales entre filas: 1px sólidas (línea delgada).
+           La causa real de que Diciembre II–IX no tuviera raya era que esas filas
+           no tenían celda de Diciembre (faltaba un <td></td>); ya se corrigió. */
+        #anecdotario-anverso .eval-table thead th { height: 110px; border-bottom: 1px solid #000; font-weight: normal; font-size: 10.5px; }
         #anecdotario-anverso .eval-table thead th.title-concepto { font-size: 11.5px; }
         /* Texto vertical de los meses: SOLO transform: rotate(-90deg), SIN writing-mode.
            html2canvas no soporta writing-mode (lo ignora y deja el texto horizontal),
@@ -156,7 +155,7 @@
         #anecdotario-reverso.page,
         #anecdotario-reverso * { box-sizing: border-box; font-family: Arial, Helvetica, sans-serif; }
         #anecdotario-reverso * { margin: 0; padding: 0; }
-        #anecdotario-reverso .eval-table { width: 100%; flex-grow: 1; border-collapse: collapse; border: 2px solid #000; table-layout: fixed; }
+        #anecdotario-reverso .eval-table { width: 100%; flex-grow: 1; border-collapse: collapse; border: 1px solid #000; table-layout: fixed; }
         #anecdotario-reverso .eval-table th, #anecdotario-reverso .eval-table td { border: 1px solid #000; }
         #anecdotario-reverso .eval-table thead th { font-weight: normal; font-size: 12.1px; vertical-align: middle; text-align: center; }
         #anecdotario-reverso .eval-table thead tr:first-child th { height: 35px; }
@@ -323,14 +322,14 @@
                                 </thead>
                                 <tbody>
                                     <tr class="eval-row"><td colspan="2" class="concept-cell"><div class="concept-content"><div class="roman-num">I</div><div>Conocimiento del Trabajo</div></div></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
-                                    <tr class="eval-row"><td colspan="2" class="concept-cell"><div class="concept-content"><div class="roman-num">II</div><div>Calidad del Trabajo</div></div></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
-                                    <tr class="eval-row"><td colspan="2" class="concept-cell"><div class="concept-content"><div class="roman-num">III</div><div>Interés y participación en el trabajo</div></div></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
-                                    <tr class="eval-row"><td colspan="2" class="concept-cell"><div class="concept-content"><div class="roman-num">IV</div><div>Responsabilidad</div></div></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
-                                    <tr class="eval-row"><td colspan="2" class="concept-cell"><div class="concept-content"><div class="roman-num">V</div><div>Creatividad</div></div></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
-                                    <tr class="eval-row"><td colspan="2" class="concept-cell"><div class="concept-content"><div class="roman-num">VI</div><div>Comunicación</div></div></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
-                                    <tr class="eval-row"><td colspan="2" class="concept-cell"><div class="concept-content"><div class="roman-num">VII</div><div>Productividad</div></div></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
-                                    <tr class="eval-row"><td colspan="2" class="concept-cell"><div class="concept-content"><div class="roman-num">VIII</div><div>Capacitación Continua</div></div></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
-                                    <tr class="eval-row"><td colspan="2" class="concept-cell"><div class="concept-content"><div class="roman-num">IX</div><div>Relaciones humanas (Pacientes,<br>familiares y compañeros)</div></div></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+                                    <tr class="eval-row"><td colspan="2" class="concept-cell"><div class="concept-content"><div class="roman-num">II</div><div>Calidad del Trabajo</div></div></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+                                    <tr class="eval-row"><td colspan="2" class="concept-cell"><div class="concept-content"><div class="roman-num">III</div><div>Interés y participación en el trabajo</div></div></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+                                    <tr class="eval-row"><td colspan="2" class="concept-cell"><div class="concept-content"><div class="roman-num">IV</div><div>Responsabilidad</div></div></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+                                    <tr class="eval-row"><td colspan="2" class="concept-cell"><div class="concept-content"><div class="roman-num">V</div><div>Creatividad</div></div></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+                                    <tr class="eval-row"><td colspan="2" class="concept-cell"><div class="concept-content"><div class="roman-num">VI</div><div>Comunicación</div></div></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+                                    <tr class="eval-row"><td colspan="2" class="concept-cell"><div class="concept-content"><div class="roman-num">VII</div><div>Productividad</div></div></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+                                    <tr class="eval-row"><td colspan="2" class="concept-cell"><div class="concept-content"><div class="roman-num">VIII</div><div>Capacitación Continua</div></div></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+                                    <tr class="eval-row"><td colspan="2" class="concept-cell"><div class="concept-content"><div class="roman-num">IX</div><div>Relaciones humanas (Pacientes,<br>familiares y compañeros)</div></div></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
 
                                     <tr class="eval-row">
                                         <td rowspan="3" style="text-align: center; font-size: 11.5px;"><div style="display: flex; justify-content: center; align-items: center; gap: 8px;"><span>X</span><span>Disciplina</span></div></td>

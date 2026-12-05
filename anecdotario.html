@@ -72,6 +72,60 @@
         .btn-guardar:disabled { background: #0a1b33; cursor: not-allowed; }
         .btn-cancelar { background: white; color: var(--text-main); border: 1px solid var(--border-color); padding: 16px; border-radius: 10px; font-weight: 700; font-size: 16px; cursor: pointer; flex: 1; display: flex; align-items: center; justify-content: center; gap: 8px; transition: 0.2s; }
         .btn-cancelar:hover { background: var(--bg-color); }
+
+        /* ---- Modal: elegir orientación del anecdotario (Horizontal / Vertical) ---- */
+        .modal-overlay {
+            position: fixed; inset: 0; background: rgba(15,23,42,0.55);
+            display: flex; align-items: center; justify-content: center;
+            z-index: 2000; padding: 16px;
+            opacity: 0; visibility: hidden; transition: opacity 0.2s, visibility 0.2s;
+        }
+        .modal-overlay.open { opacity: 1; visibility: visible; }
+        .modal-card {
+            background: #fff; border-radius: 16px; padding: 26px;
+            width: 100%; max-width: 460px; box-shadow: 0 20px 50px rgba(0,0,0,0.3);
+            transform: translateY(12px) scale(0.98); transition: transform 0.2s;
+        }
+        .modal-overlay.open .modal-card { transform: translateY(0) scale(1); }
+        .modal-head h2 { margin: 0 0 4px; font-size: 20px; font-weight: 800; color: var(--primary-blue); }
+        .modal-head p { margin: 0 0 18px; font-size: 14px; color: var(--text-muted); }
+        .ori-options { display: flex; flex-direction: column; gap: 12px; margin-bottom: 22px; }
+        .ori-card {
+            display: flex; align-items: center; gap: 14px; padding: 14px 16px;
+            border: 2px solid var(--border-color); border-radius: 12px; cursor: pointer;
+            background: var(--bg-color); transition: border-color 0.15s, background 0.15s;
+        }
+        .ori-card:hover { border-color: #94a3b8; }
+        .ori-card.selected { border-color: var(--primary-blue); background: var(--light-blue); }
+        .ori-shape { background: #cbd5e1; border: 2px solid #64748b; border-radius: 3px; flex-shrink: 0; }
+        .ori-shape-h { width: 46px; height: 32px; }
+        .ori-shape-v { width: 32px; height: 46px; }
+        .ori-info { flex: 1; }
+        .ori-name { font-size: 16px; font-weight: 700; color: var(--text-main); }
+        .ori-desc { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+        .ori-check {
+            width: 24px; height: 24px; border-radius: 50%; background: var(--primary-blue);
+            color: #fff; display: none; align-items: center; justify-content: center; flex-shrink: 0;
+        }
+        .ori-check svg { width: 16px; height: 16px; }
+        .ori-card.selected .ori-check { display: flex; }
+        .modal-actions { display: flex; gap: 12px; }
+        .btn-modal-cancel {
+            flex: 1; background: #fff; color: var(--text-main); border: 1px solid var(--border-color);
+            padding: 13px; border-radius: 10px; font-weight: 700; font-size: 15px; cursor: pointer;
+            display: flex; align-items: center; justify-content: center; gap: 8px; transition: 0.2s;
+        }
+        .btn-modal-cancel:hover { background: var(--bg-color); }
+        .btn-modal-accept {
+            flex: 1.4; background: var(--primary-blue); color: #fff; border: none;
+            padding: 13px; border-radius: 10px; font-weight: 700; font-size: 15px; cursor: pointer;
+            display: flex; align-items: center; justify-content: center; gap: 8px; transition: 0.2s;
+        }
+        .btn-modal-accept:hover:not(:disabled) { background: #1a2a6e; }
+        .btn-modal-accept:disabled { background: #94a3b8; cursor: not-allowed; }
+        @media (max-width: 480px) { .modal-card { padding: 20px; } .ori-name { font-size: 15px; } }
+        .animate-spin { animation: spin 0.8s linear infinite; }
+        @keyframes spin { to { transform: rotate(360deg); } }
     </style>
 </head>
 <body>
@@ -133,6 +187,38 @@
         </main>
     </div>
 
+    <!-- MODAL: elegir orientación del anecdotario (Horizontal / Vertical) -->
+    <div class="modal-overlay" id="modalOrientacion" onclick="cerrarModalOrientacion()">
+        <div class="modal-card" onclick="event.stopPropagation()">
+            <div class="modal-head">
+                <h2>Elige la orientación</h2>
+                <p>¿Cómo quieres tu anecdotario? Selecciona una opción y pulsa Aceptar.</p>
+            </div>
+            <div class="ori-options">
+                <div class="ori-card" data-ori="h" onclick="selectOri('h')">
+                    <div class="ori-shape ori-shape-h"></div>
+                    <div class="ori-info">
+                        <div class="ori-name">Horizontal</div>
+                        <div class="ori-desc">Carta apaisada · 11 × 8.5 in</div>
+                    </div>
+                    <span class="ori-check"><i data-lucide="check"></i></span>
+                </div>
+                <div class="ori-card" data-ori="v" onclick="selectOri('v')">
+                    <div class="ori-shape ori-shape-v"></div>
+                    <div class="ori-info">
+                        <div class="ori-name">Vertical</div>
+                        <div class="ori-desc">Carta vertical · 8.5 × 11 in</div>
+                    </div>
+                    <span class="ori-check"><i data-lucide="check"></i></span>
+                </div>
+            </div>
+            <div class="modal-actions">
+                <button type="button" class="btn-modal-cancel" onclick="cerrarModalOrientacion()"><i data-lucide="x"></i> Cancelar</button>
+                <button type="button" class="btn-modal-accept" id="btnAceptarOri" onclick="confirmarOrientacion()" disabled><i data-lucide="check"></i> Aceptar</button>
+            </div>
+        </div>
+    </div>
+
     <script>
         // VALIDACIÓN DE SESIÓN ACTIVA
         if (!localStorage.getItem('usuario')) {
@@ -191,16 +277,11 @@
             // 2) El formulario inicia VACÍO: no se precargan datos del último usuario
             //    (mismo comportamiento que kardex.html). Los datos solo se guardan al enviar.
 
-            // 3) Envío del cuestionario (mismo patrón que el kardex)
+            // 3) Envío del cuestionario: al dar "Enviar" se abre un modal para que el
+            //    usuario elija la orientación (Horizontal o Vertical). El guardado y la
+            //    redirección al formato elegido ocurren al pulsar Aceptar.
             document.getElementById('capturaForm').addEventListener('submit', function(e) {
                 e.preventDefault();
-
-                const btn = document.getElementById('btn-guardar');
-                const oldTxt = btn.innerHTML;
-                btn.disabled = true;
-                btn.innerHTML = '<i data-lucide="loader-2" class="animate-spin"></i> Generando...';
-                lucide.createIcons();
-
                 const datos = {
                     nombre: document.getElementById('nombre').value.toUpperCase(),
                     matricula: document.getElementById('matricula').value.toUpperCase(),
@@ -212,29 +293,72 @@
                     ano: new Date().getFullYear(),
                     fechaRegistro: firebase.firestore.FieldValue.serverTimestamp()
                 };
-
-                // Guardar localmente para que formato_anecdotario_horizontal.html lo lea al instante
-                localStorage.setItem('anecdotarioDatos', JSON.stringify(datos));
-
-                // Guardar en Firebase (colección 'anecdotario')
-                const docId = datos.matricula || 'datosTrabajador';
-                db.collection('anecdotario').doc(docId).set(datos)
-                    .then(() => {
-                        // Redirige al formato; el usuario descarga el PDF con el botón flotante
-                        setTimeout(() => {
-                            window.location.href = 'formato_anecdotario_horizontal.html';
-                        }, 400);
-                    })
-                    .catch(error => {
-                        console.error('Error guardando en Firebase:', error);
-                        // Aun si Firebase falla, permitimos abrir el formato con los datos locales
-                        alert('No se pudo guardar en la base de datos, pero se generará el formato con los datos ingresados.');
-                        setTimeout(() => {
-                            window.location.href = 'formato_anecdotario_horizontal.html';
-                        }, 400);
-                    });
+                abrirModalOrientacion(datos);
             });
         });
+
+        // ============================================================
+        //  MODAL DE ORIENTACIÓN (Horizontal / Vertical)
+        //  Al enviar el formulario se pide al usuario que elija cómo quiere
+        //  su anecdotario. Aceptar (con una opción seleccionada) guarda los
+        //  datos y abre el formato correspondiente; Cancelar cierra sin más.
+        // ============================================================
+        let pendingDatos = null;     // datos en espera hasta que el usuario elija
+        let selectedOri = null;      // 'h' o 'v'
+
+        function selectOri(ori) {
+            selectedOri = ori;
+            document.querySelectorAll('.ori-card').forEach(c => {
+                c.classList.toggle('selected', c.dataset.ori === ori);
+            });
+            const btnAc = document.getElementById('btnAceptarOri');
+            btnAc.disabled = false;
+        }
+
+        function abrirModalOrientacion(datos) {
+            pendingDatos = datos;
+            selectedOri = null;
+            document.querySelectorAll('.ori-card').forEach(c => c.classList.remove('selected'));
+            const btnAc = document.getElementById('btnAceptarOri');
+            btnAc.disabled = true;
+            btnAc.innerHTML = '<i data-lucide="check"></i> Aceptar';
+            lucide.createIcons();
+            document.getElementById('modalOrientacion').classList.add('open');
+        }
+
+        function cerrarModalOrientacion() {
+            document.getElementById('modalOrientacion').classList.remove('open');
+        }
+
+        function confirmarOrientacion() {
+            if (!selectedOri || !pendingDatos) return;
+            const datos = pendingDatos;
+            const destino = selectedOri === 'v'
+                ? 'formato_anecdotario_vertical.html'
+                : 'formato_anecdotario_horizontal.html';
+
+            const btnAc = document.getElementById('btnAceptarOri');
+            btnAc.disabled = true;
+            btnAc.innerHTML = '<i data-lucide="loader-2" class="animate-spin"></i> Generando...';
+            lucide.createIcons();
+
+            // Guardar localmente para que el formato elegido lo lea al instante
+            localStorage.setItem('anecdotarioDatos', JSON.stringify(datos));
+
+            // Guardar en Firebase (colección 'anecdotario')
+            const docId = datos.matricula || 'datosTrabajador';
+            db.collection('anecdotario').doc(docId).set(datos)
+                .then(() => {
+                    // Redirige al formato elegido; ahí el usuario descarga el PDF o regresa
+                    setTimeout(() => { window.location.href = destino; }, 400);
+                })
+                .catch(error => {
+                    console.error('Error guardando en Firebase:', error);
+                    // Aun si Firebase falla, permitimos abrir el formato con los datos locales
+                    alert('No se pudo guardar en la base de datos, pero se generará el formato con los datos ingresados.');
+                    setTimeout(() => { window.location.href = destino; }, 400);
+                });
+        }
 
         function limpiarFormulario() {
             document.getElementById('capturaForm').reset();

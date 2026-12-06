@@ -49,9 +49,9 @@
         .page-header h1 { font-size: 24px; color: var(--primary-blue); margin: 0 0 5px 0; font-weight: 800; display: flex; align-items: center; gap: 10px; }
         .page-header p { color: var(--text-muted); margin: 0; font-size: 14px; }
 
-        /* TOOLBAR: buscador centrado + botones de CSV */
-        .toolbar { background: white; border-radius: 16px; padding: 16px; box-shadow: 0 4px 10px rgba(0,0,0,0.04); border: 1px solid var(--border-color); margin-bottom: 16px; display: flex; flex-direction: column; align-items: center; gap: 14px; }
-        .search-wrap { position: relative; width: 100%; max-width: 560px; }
+        /* TOOLBAR: buscador y botones en la MISMA LÍNEA horizontal */
+        .toolbar { background: white; border-radius: 16px; padding: 14px 16px; box-shadow: 0 4px 10px rgba(0,0,0,0.04); border: 1px solid var(--border-color); margin-bottom: 16px; display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+        .search-wrap { position: relative; flex: 1 1 280px; min-width: 240px; }
         /* Icono de la lupa a la misma altura que la barra: se apunta a i Y svg
            porque lucide reemplaza el <i> por <svg> y el selector de solo i perdía
            la posición absoluta (el ícono quedaba arriba de la barra). */
@@ -59,8 +59,9 @@
         .search-input { width: 100%; padding: 11px 14px 11px 38px; background-color: var(--bg-color); border: 1px solid transparent; border-radius: 10px; font-size: 14px; color: var(--text-main); box-sizing: border-box; outline: none; transition: all 0.2s; font-family: inherit; }
         .search-input:focus { background-color: white; border-color: var(--primary-blue); box-shadow: 0 0 0 3px rgba(38,63,164,0.1); }
 
-        .btn-group { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
-        .btn { display: inline-flex; align-items: center; gap: 6px; padding: 10px 12px; border-radius: 10px; font-weight: 700; font-size: 12.5px; cursor: pointer; border: 1px solid transparent; font-family: inherit; transition: 0.2s; white-space: nowrap; }
+        .btn-group { display: flex; flex-wrap: wrap; gap: 8px; }
+        /* Los cuatro botones del mismo ancho que el botón Importar CSV */
+        .btn { display: inline-flex; align-items: center; justify-content: center; min-width: 132px; gap: 6px; padding: 10px 12px; border-radius: 10px; font-weight: 700; font-size: 12.5px; cursor: pointer; border: 1px solid transparent; font-family: inherit; transition: 0.2s; white-space: nowrap; }
         .btn i, .btn svg { width: 15px; height: 15px; }
         .btn-primary { background: var(--primary-blue); color: white; }
         .btn-primary:hover { background: #1a2a6e; }
@@ -76,7 +77,7 @@
 
         /* TABLA */
         .table-card { background: white; border-radius: 16px; box-shadow: 0 4px 10px rgba(0,0,0,0.04); border: 1px solid var(--border-color); overflow: hidden; }
-        .table-scroll { overflow-x: auto; max-height: calc(100vh - 360px); overflow-y: auto; }
+        .table-scroll { overflow-x: auto; max-height: calc(100vh - 320px); overflow-y: auto; }
         table.db-table { border-collapse: collapse; font-size: 12px; font-family: Arial, Helvetica, sans-serif; width: 100%; table-layout: fixed; }
         table.db-table th, table.db-table td { border: 1px solid var(--border-color); padding: 7px 8px; text-align: center; vertical-align: middle; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
         table.db-table thead th { background: var(--primary-blue); color: #fff; font-weight: 700; position: sticky; top: 0; z-index: 2; }
@@ -169,15 +170,15 @@
                                 <col style="width: 44px;">
                                 <col style="width: 78px;">
                                 <col style="width: 88px;">
-                                <col style="width: 272px;">  <!-- NOMBRE +1/3 (200 -> 272; quepa el nombre más largo) -->
-                                <col style="width: 360px;">  <!-- CATEGORÍA x3 (120 -> 360) -->
-                                <col style="width: 140px;">  <!-- DESCANSOS: que quepa el nombre -->
+                                <col style="width: 360px;">  <!-- NOMBRE: igual que CATEGORÍA -->
+                                <col style="width: 360px;">  <!-- CATEGORÍA -->
+                                <col style="width: 94px;">   <!-- DESCANSOS -1/3 (140 -> 94) -->
                                 <col style="width: 276px;">  <!-- HORARIO TURNO x3 (92 -> 276) -->
-                                <col style="width: 78px;">   <!-- TIPO DE PLAZA: igual, texto ajustado -->
-                                <col style="width: 131px;">  <!-- FECHA DE INGRESO +1/3 (98 -> 131) -->
-                                <col style="width: 61px;">   <!-- AÑOS +1/3 -->
-                                <col style="width: 61px;">   <!-- QNAS. +1/3 -->
-                                <col style="width: 61px;">   <!-- DÍAS +1/3 -->
+                                <col style="width: 70px;">   <!-- TIPO DE PLAZA -10% (78 -> 70) -->
+                                <col style="width: 105px;">  <!-- FECHA DE INGRESO -20% (131 -> 105) -->
+                                <col style="width: 55px;">   <!-- AÑOS -10% -->
+                                <col style="width: 55px;">   <!-- QNAS. -10% -->
+                                <col style="width: 55px;">   <!-- DÍAS -10% -->
                                 <col style="width: 38px;">
                                 <col style="width: 38px;">
                                 <col style="width: 38px;">
@@ -187,8 +188,8 @@
                                 <col style="width: 38px;">
                                 <col style="width: 38px;">
                                 <col style="width: 260px;">  <!-- CURP x2 (130 -> 260) -->
-                                <col style="width: 130px;">  <!-- SERVICIO: que quepa "PEDIATRIA MEDICA" -->
-                                <col style="width: 130px;">  <!-- SERVICIO: que quepa "PEDIATRIA MEDICA" -->
+                                <col style="width: 117px;">  <!-- SERVICIO -10% (130 -> 117) -->
+                                <col style="width: 117px;">  <!-- SERVICIO -10% (130 -> 117) -->
                                 <col style="width: 115px;">  <!-- TIPO DE CONTRATACIÓN: igual, encabezado ajustado -->
                             </colgroup>
                             <thead>

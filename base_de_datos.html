@@ -43,22 +43,25 @@
         .nav-item.active i { color: var(--primary-blue); }
 
         .content { flex: 1; padding: 20px; overflow-y: auto; -webkit-overflow-scrolling: touch; }
-        .container { max-width: 1280px; margin: 0 auto; padding-bottom: 50px; }
+        .container { max-width: none; margin: 0 auto; padding-bottom: 50px; }
 
         .page-header { margin-bottom: 20px; border-bottom: 2px solid var(--border-color); padding-bottom: 15px; }
         .page-header h1 { font-size: 24px; color: var(--primary-blue); margin: 0 0 5px 0; font-weight: 800; display: flex; align-items: center; gap: 10px; }
         .page-header p { color: var(--text-muted); margin: 0; font-size: 14px; }
 
-        /* TOOLBAR: buscador + botones de CSV */
-        .toolbar { background: white; border-radius: 16px; padding: 16px; box-shadow: 0 4px 10px rgba(0,0,0,0.04); border: 1px solid var(--border-color); margin-bottom: 16px; display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
-        .search-wrap { position: relative; flex: 1 1 280px; min-width: 220px; }
-        .search-wrap i { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--text-muted); width: 18px; height: 18px; }
+        /* TOOLBAR: buscador centrado + botones de CSV */
+        .toolbar { background: white; border-radius: 16px; padding: 16px; box-shadow: 0 4px 10px rgba(0,0,0,0.04); border: 1px solid var(--border-color); margin-bottom: 16px; display: flex; flex-direction: column; align-items: center; gap: 14px; }
+        .search-wrap { position: relative; width: 100%; max-width: 560px; }
+        /* Icono de la lupa a la misma altura que la barra: se apunta a i Y svg
+           porque lucide reemplaza el <i> por <svg> y el selector de solo i perdía
+           la posición absoluta (el ícono quedaba arriba de la barra). */
+        .search-wrap i, .search-wrap svg { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: var(--text-muted); width: 18px; height: 18px; pointer-events: none; }
         .search-input { width: 100%; padding: 11px 14px 11px 38px; background-color: var(--bg-color); border: 1px solid transparent; border-radius: 10px; font-size: 14px; color: var(--text-main); box-sizing: border-box; outline: none; transition: all 0.2s; font-family: inherit; }
         .search-input:focus { background-color: white; border-color: var(--primary-blue); box-shadow: 0 0 0 3px rgba(38,63,164,0.1); }
 
-        .btn-group { display: flex; flex-wrap: wrap; gap: 8px; }
-        .btn { display: inline-flex; align-items: center; gap: 7px; padding: 11px 16px; border-radius: 10px; font-weight: 700; font-size: 13px; cursor: pointer; border: 1px solid transparent; font-family: inherit; transition: 0.2s; white-space: nowrap; }
-        .btn i { width: 16px; height: 16px; }
+        .btn-group { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+        .btn { display: inline-flex; align-items: center; gap: 6px; padding: 10px 12px; border-radius: 10px; font-weight: 700; font-size: 12.5px; cursor: pointer; border: 1px solid transparent; font-family: inherit; transition: 0.2s; white-space: nowrap; }
+        .btn i, .btn svg { width: 15px; height: 15px; }
         .btn-primary { background: var(--primary-blue); color: white; }
         .btn-primary:hover { background: #1a2a6e; }
         .btn-outline { background: white; color: var(--text-main); border-color: var(--border-color); }
@@ -73,13 +76,18 @@
 
         /* TABLA */
         .table-card { background: white; border-radius: 16px; box-shadow: 0 4px 10px rgba(0,0,0,0.04); border: 1px solid var(--border-color); overflow: hidden; }
-        .table-scroll { overflow-x: auto; max-height: calc(100vh - 300px); overflow-y: auto; }
+        .table-scroll { overflow-x: auto; max-height: calc(100vh - 360px); overflow-y: auto; }
         table.db-table { border-collapse: collapse; font-size: 12px; font-family: Arial, Helvetica, sans-serif; width: 100%; table-layout: fixed; }
         table.db-table th, table.db-table td { border: 1px solid var(--border-color); padding: 7px 8px; text-align: center; vertical-align: middle; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
         table.db-table thead th { background: var(--primary-blue); color: #fff; font-weight: 700; position: sticky; top: 0; z-index: 2; }
         table.db-table thead th.group { background: #0f2138; }
         table.db-table thead th.sub { background: #1b3556; font-size: 11px; font-weight: 600; }
         table.db-table thead th.col-num-h { background: #0a1726; }
+
+        /* Encabezados y celdas con texto ajustado (multilínea) para que se vea
+           todo lo escrito, sobre todo en TIPO DE PLAZA y TIPO DE CONTRATACIÓN */
+        table.db-table thead th.wrap { white-space: normal; line-height: 1.2; }
+        table.db-table td.wrap-cell { white-space: normal; }
 
         /* Columna # fija a la izquierda */
         table.db-table th.col-num-h, table.db-table td.col-num { position: sticky; left: 0; z-index: 3; }
@@ -161,15 +169,15 @@
                                 <col style="width: 44px;">
                                 <col style="width: 78px;">
                                 <col style="width: 88px;">
-                                <col style="width: 200px;">
-                                <col style="width: 120px;">
-                                <col style="width: 90px;">
-                                <col style="width: 92px;">
-                                <col style="width: 78px;">
-                                <col style="width: 98px;">
-                                <col style="width: 46px;">
-                                <col style="width: 46px;">
-                                <col style="width: 46px;">
+                                <col style="width: 272px;">  <!-- NOMBRE +1/3 (200 -> 272; quepa el nombre más largo) -->
+                                <col style="width: 360px;">  <!-- CATEGORÍA x3 (120 -> 360) -->
+                                <col style="width: 140px;">  <!-- DESCANSOS: que quepa el nombre -->
+                                <col style="width: 276px;">  <!-- HORARIO TURNO x3 (92 -> 276) -->
+                                <col style="width: 78px;">   <!-- TIPO DE PLAZA: igual, texto ajustado -->
+                                <col style="width: 131px;">  <!-- FECHA DE INGRESO +1/3 (98 -> 131) -->
+                                <col style="width: 61px;">   <!-- AÑOS +1/3 -->
+                                <col style="width: 61px;">   <!-- QNAS. +1/3 -->
+                                <col style="width: 61px;">   <!-- DÍAS +1/3 -->
                                 <col style="width: 38px;">
                                 <col style="width: 38px;">
                                 <col style="width: 38px;">
@@ -178,10 +186,10 @@
                                 <col style="width: 38px;">
                                 <col style="width: 38px;">
                                 <col style="width: 38px;">
-                                <col style="width: 130px;">
-                                <col style="width: 95px;">
-                                <col style="width: 95px;">
-                                <col style="width: 115px;">
+                                <col style="width: 260px;">  <!-- CURP x2 (130 -> 260) -->
+                                <col style="width: 130px;">  <!-- SERVICIO: que quepa "PEDIATRIA MEDICA" -->
+                                <col style="width: 130px;">  <!-- SERVICIO: que quepa "PEDIATRIA MEDICA" -->
+                                <col style="width: 115px;">  <!-- TIPO DE CONTRATACIÓN: igual, encabezado ajustado -->
                             </colgroup>
                             <thead>
                                 <tr>
@@ -192,14 +200,14 @@
                                     <th rowspan="2">CATEGORÍA</th>
                                     <th rowspan="2">DESCANSOS</th>
                                     <th rowspan="2">HORARIO TURNO</th>
-                                    <th rowspan="2">TIPO DE PLAZA</th>
-                                    <th rowspan="2">FECHA DE INGRESO</th>
+                                    <th rowspan="2" class="wrap">TIPO DE PLAZA</th>
+                                    <th rowspan="2" class="wrap">FECHA DE INGRESO</th>
                                     <th colspan="3" class="group">ANTIGÜEDAD</th>
                                     <th colspan="8" class="group">VACACIONES</th>
                                     <th rowspan="2">CURP</th>
                                     <th rowspan="2">SERVICIO 1</th>
                                     <th rowspan="2">SERVICIO 2</th>
-                                    <th rowspan="2">TIPO DE CONTRATACIÓN</th>
+                                    <th rowspan="2" class="wrap">TIPO DE CONTRATACIÓN</th>
                                 </tr>
                                 <tr>
                                     <th class="sub">AÑOS</th>
@@ -289,6 +297,7 @@
             if (f === 'nombre') return 'text-left';
             if (f.indexOf('vac_') === 0) return 'vac-cell';
             if (f === 'curp') return 'mono';
+            if (f === 'tipo_plaza') return 'wrap-cell';
             return '';
         }
 

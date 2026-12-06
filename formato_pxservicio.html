@@ -1,0 +1,838 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Plantilla por Servicio - IMSS</title>
+  <style>
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: Arial, Helvetica, sans-serif;
+      font-size: 10.5px;
+      color: #111;
+      background-color: #f0f2f5;
+      padding: 16px;
+    }
+
+    /* Tamaño carta horizontal: 11in x 8.5in */
+    .page {
+      width: 11in;
+      min-height: 8.5in;
+      margin: 0 auto;
+      background: #fff;
+      padding: 12px 24px 16px;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    /* Contenedor unificado centrado: alinea bordes de encabezado, servicio y tablas */
+    .sheet-content {
+      width: 960px;
+      margin: 0 auto;
+    }
+
+    /* Encabezado superior: el recuadro derecho inicia exactamente en el margen derecho de DESCANSO ASIGNADO (230px = 7*20px + 90px) */
+    .header-top {
+      display: grid;
+      grid-template-columns: 140px 1fr 230px;
+      gap: 12px;
+      align-items: start;
+      width: 100%;
+    }
+
+    .logo-slot {
+      width: 140px;
+      height: 62px;
+      border: 1px dashed #999;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 9px;
+      color: #666;
+      text-align: center;
+      background: #fafafa;
+      align-self: center;
+    }
+
+    .logo-slot img {
+      max-width: 100%;
+      max-height: 100%;
+      object-fit: contain;
+    }
+
+    .header-center {
+      text-align: center;
+      line-height: 1.28;
+      font-size: 10.5px;
+      color: #222;
+      justify-self: center;
+      margin-top: 28px;
+    }
+
+    .header-center .org-line {
+      font-weight: 500;
+    }
+
+    .header-center .hospital-line {
+      font-weight: 700;
+      white-space: nowrap;
+      font-size: 10.5px;
+    }
+
+    .personal-box {
+      width: 100%;
+      border: 1px solid #000;
+      background-color: #eef3e6;
+      padding: 4px 6px;
+      font-size: 9.5px;
+      line-height: 1.32;
+      margin-top: 28px;
+    }
+
+    .personal-box .box-title {
+      text-align: center;
+      font-weight: bold;
+      font-size: 10px;
+    }
+
+    .personal-box .box-subtitle {
+      text-align: center;
+      font-weight: bold;
+      margin-bottom: 2px;
+    }
+
+    .personal-row {
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .personal-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-top: 3px;
+      font-weight: bold;
+      font-size: 10px;
+    }
+
+    .personal-footer .anio-label {
+      color: #7a1c24;
+      font-size: 9.5px;
+    }
+
+    .personal-footer .anio-num {
+      color: #7a1c24;
+      font-size: 11px;
+    }
+
+    /* Título del servicio y plantilla */
+    .servicio-bar {
+      margin-top: -22px;
+      margin-bottom: 2px;
+      font-size: 11.5px;
+      font-weight: bold;
+      text-align: left;
+      width: 100%;
+    }
+
+    .servicio-bar .label {
+      font-weight: 600;
+    }
+
+    .plantilla-title {
+      text-align: center;
+      font-size: 13.5px;
+      font-weight: bold;
+      letter-spacing: 0.3px;
+      margin-bottom: 8px;
+      width: 100%;
+    }
+
+    /* Tablas separadas */
+    .table-wrap {
+      width: 100%;
+    }
+
+    table.plantilla {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 10px;
+      table-layout: fixed;
+    }
+
+    .spacer-row {
+      height: 11px;
+    }
+
+    table.plantilla th,
+    table.plantilla td {
+      border: 1px solid #000;
+      padding: 2px 3px;
+      text-align: center;
+      vertical-align: middle;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    table.plantilla thead th {
+      background-color: #e6edd8;
+      font-weight: bold;
+      font-size: 9.5px;
+      line-height: 1.12;
+    }
+
+    table.plantilla thead th.bg-blanco {
+      background-color: #fff;
+    }
+
+    .th-antiguedad {
+      font-size: 8.5px !important;
+      padding: 2px 1px !important;
+    }
+
+    .cat-row td {
+      background-color: #e6edd8;
+      font-weight: bold;
+      font-size: 10px;
+      padding: 2.5px 6px;
+      text-align: center;
+    }
+
+    .text-left {
+      text-align: left !important;
+      padding-left: 5px !important;
+    }
+
+    .bold-num {
+      font-weight: bold;
+    }
+
+    /* Celda de descanso (letra): NO se declara borde aquí. El borde lo
+       aporta únicamente la regla base "table.plantilla td", exactamente
+       igual que en las celdas con número. Así cada celda tiene una sola
+       fuente de borde (1px).
+
+       El verde #1b8a5a es oscuro (luminancia ~99) y al estar pegado al
+       borde negro, verde+negro se funden ópticamente y el borde PARECE
+       más grueso (franja oscura ~5px) frente al 1px limpio de una celda
+       con número (blanco|negro|blanco). Para que se lea igual de fino en
+       todo el contenido, se separa el verde del borde negro con un
+       filete blanco interior (box-shadow inset). Así el borde queda
+       blanco|negro|blanco en TODAS las celdas, con o sin letra.
+       El filete es ASIMÉTRICO por petición: 0.15px en laterales y
+       superior, 0.30px en inferior. Como un único box-shadow con spread
+       aplica el mismo grosor en los 4 lados, se usan 4 sombras inset
+       independientes (offset por lado, sin spread), una por borde:
+         top    -> inset 0  0.15px 0 0 #fff
+         bottom -> inset 0 -0.30px 0 0 #fff
+         left   -> inset 0.15px 0 0 0 #fff
+         right  -> inset -0.15px 0 0 0 #fff
+       Convención de signos verificada con valores grandes (8px/16px).
+       NOTA: 0.15px es sub-pixel; en alta densidad (2x/3x) se renderiza
+       como blanco limpio, pero en 1x Chromium lo anti-aliasa (~lum 130);
+       0.30px se renderiza más sólido. Verificado en 1x/2x/3x. */
+    .desc-verde {
+      background-color: #1b8a5a;
+      background-clip: padding-box;
+      box-shadow:
+        inset 0 0.15px 0 0 #fff,
+        inset 0 -0.30px 0 0 #fff,
+        inset 0.15px 0 0 0 #fff,
+        inset -0.15px 0 0 0 #fff;
+      color: #fff;
+      font-weight: bold;
+    }
+
+    /* Fila de totales: las celdas sin total llevan border: none, que en
+       border-collapse NO suprime el borde del vecino (none es la
+       precedencia más baja), por lo que se conserva la línea inferior
+       completa de la tabla. Sólo las 7 celdas total-box llevan borde
+       1px. Sin !important y con especificidad suficiente: cada celda
+       queda con una sola fuente de borde. */
+    table.plantilla tr.total-row td {
+      border: none;
+      font-weight: bold;
+      padding-top: 2px;
+      padding-bottom: 1px;
+    }
+
+    .total-row td.total-descansos-label {
+      text-align: center;
+      padding-left: 5px;
+    }
+
+    table.plantilla tr.total-row td.total-box {
+      border: 1px solid #000;
+      background-color: #fff;
+      font-size: 10px;
+    }
+
+    /* Bloque inferior centrado */
+    .bottom-section {
+      width: 960px;
+      margin: 0 auto;
+    }
+
+    /* Firmas */
+    .firmas {
+      display: flex;
+      justify-content: space-around;
+      margin-top: 26px;
+      margin-bottom: 10px;
+      text-align: center;
+      font-size: 9.5px;
+      line-height: 1.35;
+    }
+
+    .firma-bloque .nombre {
+      font-weight: bold;
+      text-decoration: underline;
+      text-transform: uppercase;
+    }
+
+    .firma-bloque .cargo {
+      font-size: 9px;
+      color: #222;
+    }
+
+    /* Pie de página */
+    .footer-bar {
+      display: flex;
+      justify-content: center;
+      margin-top: 6px;
+    }
+
+    .direccion-wrap {
+      width: 100%;
+      max-width: 920px;
+      margin: 0 auto;
+      text-align: center;
+    }
+
+    .direccion-texto {
+      color: #7a1c24;
+      font-size: 9px;
+      margin-bottom: 3px;
+    }
+
+    .guinda-line {
+      height: 4.5px;
+      background-color: #7a1c24;
+      width: 100%;
+    }
+
+    @media print {
+      @page {
+        size: letter landscape;
+        margin: 6mm;
+      }
+      body {
+        background: #fff;
+        padding: 0;
+      }
+      .page {
+        width: 100%;
+        min-height: auto;
+        box-shadow: none;
+        padding: 0;
+      }
+      .logo-slot {
+        border: none;
+        background: transparent;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <div class="sheet-content">
+      <!-- ENCABEZADO -->
+      <div class="header-top">
+        <!-- Espacio reservado para logotipo superior izquierdo -->
+        <div class="logo-slot">
+          LOGOTIPO<br>SUPERIOR IZQUIERDO
+        </div>
+
+        <div class="header-center">
+          <div class="org-line">DIRECCIÓN DE PRESTACIONES MÉDICAS</div>
+          <div class="org-line">UNIDAD DE PRESTACIÓN MÉDICA</div>
+          <div class="org-line">COORDINACIÓN DE UNIDADES MÉDICAS DE ALTA ESPECIALIDAD</div>
+          <div class="hospital-line">HOSPITAL ORTOPEDIA DR. VICTORIO DE LA FUENTE NARVÁEZ</div>
+          <div class="org-line">DEPARTAMENTO DE ENFERMERIA</div>
+        </div>
+
+        <div class="personal-box">
+          <div class="box-title">DEPARTAMENTO: ENFERMERIA</div>
+          <div class="box-subtitle">PERSONAL ASIGNADO</div>
+          <div class="personal-row"><span>ENF. JEFE DE PISO:</span><span></span></div>
+          <div class="personal-row"><span>ENF. ESPECIALISTA:</span><span>0</span></div>
+          <div class="personal-row"><span>ENF. GENERAL:</span><span></span></div>
+          <div class="personal-row"><span>AUX. DE ENF. GRAL.:</span><span></span></div>
+          <div class="personal-footer">
+            <span>T. VESPERTINO</span>
+            <span>
+              <span class="anio-label">AÑO</span>
+              <span class="anio-num">2027</span>
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <div class="servicio-bar">
+        <span class="label">SERVICIO:</span> CUBRE VACACIONES
+      </div>
+
+      <div class="plantilla-title">PLANTILLA &nbsp;POR SERVICIO</div>
+
+      <div class="table-wrap">
+        <!-- TABLA 1: SOLO ENCABEZADO -->
+        <table class="plantilla">
+          <colgroup>
+            <col style="width: 24px;">    <!-- # -->
+            <col style="width: 58px;">    <!-- NUMERO DE PLAZA -->
+            <col style="width: 46px;">    <!-- TIPO DE PLAZA (-15%: 54px -> 46px) -->
+            <col style="width: 72px;">    <!-- MATRICULA -->
+            <col style="width: 218px;">   <!-- NOMBRE -->
+            <col style="width: 34px;">    <!-- AÑOS -->
+            <col style="width: 34px;">    <!-- QNAS. -->
+            <col style="width: 34px;">    <!-- DIAS -->
+            <col style="width: 22px;">    <!-- VAC R1 -->
+            <col style="width: 22px;">    <!-- VAC M1 -->
+            <col style="width: 22px;">    <!-- VAC R2 -->
+            <col style="width: 22px;">    <!-- VAC M2 -->
+            <col style="width: 22px;">    <!-- VAC R3 -->
+            <col style="width: 22px;">    <!-- VAC M3 -->
+            <col style="width: 72px;">    <!-- DESCANSO ASIGNADO -->
+            <col style="width: 20px;">    <!-- D -->
+            <col style="width: 20px;">    <!-- L -->
+            <col style="width: 20px;">    <!-- M -->
+            <col style="width: 20px;">    <!-- M -->
+            <col style="width: 20px;">    <!-- J -->
+            <col style="width: 20px;">    <!-- V -->
+            <col style="width: 20px;">    <!-- S -->
+            <col style="width: 90px;">    <!-- SUSTITUTO (+8px: 82px -> 90px) -->
+          </colgroup>
+          <thead>
+            <tr>
+              <th rowspan="3">#</th>
+              <th rowspan="3">NUMERO<br>DE<br>PLAZA</th>
+              <th rowspan="3">TIPO DE<br>PLAZA</th>
+              <th rowspan="3">MATRICULA</th>
+              <th rowspan="3">NOMBRE</th>
+              <th colspan="3" rowspan="2">ANTIGÜEDAD</th>
+              <th colspan="6">VACACIONES</th>
+              <th colspan="8">DESCANSOS</th>
+              <th rowspan="3">SUSTITUTO</th>
+            </tr>
+            <tr>
+              <th>R</th>
+              <th>M</th>
+              <th>R</th>
+              <th>M</th>
+              <th>R</th>
+              <th>M</th>
+              <th rowspan="2">DESCANSO<br>ASIGNADO</th>
+              <th colspan="7">DIAS DE LA SEMANA</th>
+            </tr>
+            <tr>
+              <th class="th-antiguedad">AÑOS</th>
+              <th class="th-antiguedad">QNAS.</th>
+              <th class="th-antiguedad">DIAS</th>
+              <th class="bg-blanco">1</th>
+              <th class="bg-blanco">1</th>
+              <th class="bg-blanco">2</th>
+              <th class="bg-blanco">2</th>
+              <th class="bg-blanco">3</th>
+              <th class="bg-blanco">3</th>
+              <th class="bg-blanco">D</th>
+              <th class="bg-blanco">L</th>
+              <th class="bg-blanco">M</th>
+              <th class="bg-blanco">M</th>
+              <th class="bg-blanco">J</th>
+              <th class="bg-blanco">V</th>
+              <th class="bg-blanco">S</th>
+            </tr>
+          </thead>
+        </table>
+
+        <div class="spacer-row"></div>
+
+        <!-- TABLA 2: ENFERMERA ESPECIALISTA -->
+        <table class="plantilla">
+          <colgroup>
+            <col style="width: 24px;">
+            <col style="width: 58px;">
+            <col style="width: 46px;">
+            <col style="width: 72px;">
+            <col style="width: 218px;">
+            <col style="width: 34px;">
+            <col style="width: 34px;">
+            <col style="width: 34px;">
+            <col style="width: 22px;">
+            <col style="width: 22px;">
+            <col style="width: 22px;">
+            <col style="width: 22px;">
+            <col style="width: 22px;">
+            <col style="width: 22px;">
+            <col style="width: 72px;">
+            <col style="width: 20px;">
+            <col style="width: 20px;">
+            <col style="width: 20px;">
+            <col style="width: 20px;">
+            <col style="width: 20px;">
+            <col style="width: 20px;">
+            <col style="width: 20px;">
+            <col style="width: 90px;">
+          </colgroup>
+          <tbody>
+            <tr class="cat-row">
+              <td colspan="23">ENFERMERA ESPECIALISTA 80 PEDIATRIA MEDICA</td>
+            </tr>
+            <tr>
+              <td>1</td>
+              <td>15659</td>
+              <td>A0</td>
+              <td>99360450</td>
+              <td class="text-left">COLIN GALICIA WILMA PATRICIA</td>
+              <td>23</td>
+              <td>22</td>
+              <td>3</td>
+              <td>-</td>
+              <td>-</td>
+              <td>-</td>
+              <td>-</td>
+              <td>-</td>
+              <td>-</td>
+              <td>SAB-DOM</td>
+              <td class="desc-verde">D</td>
+              <td>1</td>
+              <td>1</td>
+              <td>1</td>
+              <td>1</td>
+              <td>1</td>
+              <td class="desc-verde">S</td>
+              <td></td>
+            </tr>
+            <tr class="total-row">
+              <td colspan="14"></td>
+              <td class="total-descansos-label">TOTAL</td>
+              <td class="total-box">0</td>
+              <td class="total-box">1</td>
+              <td class="total-box">1</td>
+              <td class="total-box">1</td>
+              <td class="total-box">1</td>
+              <td class="total-box">1</td>
+              <td class="total-box">0</td>
+              <td></td>
+            </tr>
+          </tbody>
+        </table>
+
+        <div class="spacer-row"></div>
+
+        <!-- TABLA 3: ENFERMERA GENERAL -->
+        <table class="plantilla">
+          <colgroup>
+            <col style="width: 24px;">
+            <col style="width: 58px;">
+            <col style="width: 46px;">
+            <col style="width: 72px;">
+            <col style="width: 218px;">
+            <col style="width: 34px;">
+            <col style="width: 34px;">
+            <col style="width: 34px;">
+            <col style="width: 22px;">
+            <col style="width: 22px;">
+            <col style="width: 22px;">
+            <col style="width: 22px;">
+            <col style="width: 22px;">
+            <col style="width: 22px;">
+            <col style="width: 72px;">
+            <col style="width: 20px;">
+            <col style="width: 20px;">
+            <col style="width: 20px;">
+            <col style="width: 20px;">
+            <col style="width: 20px;">
+            <col style="width: 20px;">
+            <col style="width: 20px;">
+            <col style="width: 90px;">
+          </colgroup>
+          <tbody>
+            <tr class="cat-row">
+              <td colspan="23">ENFERMERA GENERAL</td>
+            </tr>
+            <tr>
+              <td class="bold-num">1</td>
+              <td>2649</td>
+              <td>A0</td>
+              <td>99352666</td>
+              <td class="text-left">ALBERTO ANAYA IVONNE</td>
+              <td>17</td>
+              <td>20</td>
+              <td>6</td>
+              <td>13</td>
+              <td>2</td>
+              <td>23</td>
+              <td>3</td>
+              <td>-</td>
+              <td>-</td>
+              <td>SAB-DOM</td>
+              <td class="desc-verde">D</td>
+              <td>1</td>
+              <td>1</td>
+              <td>1</td>
+              <td>1</td>
+              <td>1</td>
+              <td class="desc-verde">S</td>
+              <td></td>
+            </tr>
+            <tr>
+              <td>2</td>
+              <td>2639</td>
+              <td>A0</td>
+              <td>98351705</td>
+              <td class="text-left">OLMOS DEL CARMEN JOSE LUIS</td>
+              <td>8</td>
+              <td>8</td>
+              <td>8</td>
+              <td>7</td>
+              <td>9</td>
+              <td>19</td>
+              <td>4</td>
+              <td>-</td>
+              <td>-</td>
+              <td>JUE-VIE</td>
+              <td>1</td>
+              <td>1</td>
+              <td>1</td>
+              <td>1</td>
+              <td class="desc-verde">J</td>
+              <td class="desc-verde">V</td>
+              <td>1</td>
+              <td></td>
+            </tr>
+            <tr>
+              <td>3</td>
+              <td>2646</td>
+              <td>A0</td>
+              <td>98357246</td>
+              <td class="text-left">PINEDA GONZALEZ MICHELLE ANDREA</td>
+              <td>4</td>
+              <td>17</td>
+              <td>10</td>
+              <td>1</td>
+              <td>1</td>
+              <td>14</td>
+              <td>1</td>
+              <td>-</td>
+              <td>-</td>
+              <td>LUN-MAR</td>
+              <td>1</td>
+              <td class="desc-verde">L</td>
+              <td class="desc-verde">M</td>
+              <td>1</td>
+              <td>1</td>
+              <td>1</td>
+              <td>1</td>
+              <td></td>
+            </tr>
+            <tr>
+              <td>4</td>
+              <td>38891</td>
+              <td>A0</td>
+              <td>98355500</td>
+              <td class="text-left">ROSAS ZUÑIGA LUIS ERNESTO</td>
+              <td>4</td>
+              <td>6</td>
+              <td>14</td>
+              <td>-</td>
+              <td>-</td>
+              <td>-</td>
+              <td>-</td>
+              <td>-</td>
+              <td>-</td>
+              <td>MIE-JUE</td>
+              <td>1</td>
+              <td>1</td>
+              <td>1</td>
+              <td class="desc-verde">M</td>
+              <td class="desc-verde">J</td>
+              <td>1</td>
+              <td>1</td>
+              <td></td>
+            </tr>
+            <tr class="total-row">
+              <td colspan="14"></td>
+              <td class="total-descansos-label">TOTAL</td>
+              <td class="total-box">3</td>
+              <td class="total-box">3</td>
+              <td class="total-box">3</td>
+              <td class="total-box">3</td>
+              <td class="total-box">2</td>
+              <td class="total-box">3</td>
+              <td class="total-box">3</td>
+              <td></td>
+            </tr>
+          </tbody>
+        </table>
+
+        <div class="spacer-row"></div>
+
+        <!-- TABLA 4: AUXILIAR DE ENFERMERIA GENERAL -->
+        <table class="plantilla">
+          <colgroup>
+            <col style="width: 24px;">
+            <col style="width: 58px;">
+            <col style="width: 46px;">
+            <col style="width: 72px;">
+            <col style="width: 218px;">
+            <col style="width: 34px;">
+            <col style="width: 34px;">
+            <col style="width: 34px;">
+            <col style="width: 22px;">
+            <col style="width: 22px;">
+            <col style="width: 22px;">
+            <col style="width: 22px;">
+            <col style="width: 22px;">
+            <col style="width: 22px;">
+            <col style="width: 72px;">
+            <col style="width: 20px;">
+            <col style="width: 20px;">
+            <col style="width: 20px;">
+            <col style="width: 20px;">
+            <col style="width: 20px;">
+            <col style="width: 20px;">
+            <col style="width: 20px;">
+            <col style="width: 90px;">
+          </colgroup>
+          <tbody>
+            <tr class="cat-row">
+              <td colspan="23">AUXILIAR DE ENFERMERIA GENERAL</td>
+            </tr>
+            <tr>
+              <td>1</td>
+              <td>2397</td>
+              <td>A0</td>
+              <td>11033444</td>
+              <td class="text-left">SEVILLA LEYVA MARIA GLADIS</td>
+              <td>22</td>
+              <td>6</td>
+              <td>9</td>
+              <td>5</td>
+              <td>9</td>
+              <td>13</td>
+              <td>0</td>
+              <td>20</td>
+              <td>1</td>
+              <td>SAB-DOM</td>
+              <td class="desc-verde">D</td>
+              <td>1</td>
+              <td>1</td>
+              <td>1</td>
+              <td>1</td>
+              <td>1</td>
+              <td class="desc-verde">S</td>
+              <td></td>
+            </tr>
+            <tr>
+              <td>2</td>
+              <td>2400</td>
+              <td>A0</td>
+              <td>99352960</td>
+              <td class="text-left">MENDOZA MARTINEZ JOSE ANTONIO</td>
+              <td>17</td>
+              <td>18</td>
+              <td>13</td>
+              <td>2</td>
+              <td>9</td>
+              <td>17</td>
+              <td>9</td>
+              <td>-</td>
+              <td>-</td>
+              <td>DOM-LUN</td>
+              <td class="desc-verde">D</td>
+              <td class="desc-verde">L</td>
+              <td>1</td>
+              <td>1</td>
+              <td>1</td>
+              <td>1</td>
+              <td>1</td>
+              <td></td>
+            </tr>
+            <tr>
+              <td>3</td>
+              <td>2392</td>
+              <td>A0</td>
+              <td>98351370</td>
+              <td class="text-left">GONZALEZ QUINTERO STEPHANIE PAMELA</td>
+              <td>8</td>
+              <td>20</td>
+              <td>13</td>
+              <td>6</td>
+              <td>1</td>
+              <td>16</td>
+              <td>1</td>
+              <td>-</td>
+              <td>-</td>
+              <td>JUE-VIE</td>
+              <td>1</td>
+              <td>1</td>
+              <td>1</td>
+              <td>1</td>
+              <td class="desc-verde">J</td>
+              <td class="desc-verde">V</td>
+              <td>1</td>
+              <td></td>
+            </tr>
+            <tr class="total-row">
+              <td colspan="14"></td>
+              <td class="total-descansos-label">TOTAL</td>
+              <td class="total-box">1</td>
+              <td class="total-box">2</td>
+              <td class="total-box">3</td>
+              <td class="total-box">3</td>
+              <td class="total-box">2</td>
+              <td class="total-box">2</td>
+              <td class="total-box">2</td>
+              <td></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="bottom-section">
+      <!-- FIRMAS -->
+      <div class="firmas">
+        <div class="firma-bloque">
+          <div class="nombre">MTRA. ELSA ESTELA CRUZ SANTIAGO</div>
+          <div class="cargo">JEFATURA DE ENFERMERÍA</div>
+        </div>
+        <div class="firma-bloque">
+          <div class="nombre">LIC. LETICIA OLIVERA LOPEZ</div>
+          <div class="cargo">SUBJEFE DE ENFERMERÍA</div>
+        </div>
+      </div>
+
+      <!-- PIE DE PÁGINA -->
+      <div class="footer-bar">
+        <div class="direccion-wrap">
+          <div class="direccion-texto">
+            AV. FORTUNA 101 MAGDALENA DE LAS SALINAS, GUSTAVO A .MADERO, CDMX. CP. 07760 &nbsp; Tel: (55) 57473500 EXT 25535 25536
+          </div>
+          <div class="guinda-line"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

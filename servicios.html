@@ -1,0 +1,532 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Formato de Servicios | Enfermería</title>
+
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+
+    <!-- LIBRERÍAS DE FIREBASE -->
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
+    <!-- Conexión de catálogos (servicios) -->
+    <script src="catalogos.js"></script>
+
+    <style>
+        :root {
+            --primary-blue: #112A49; --light-blue: #eef2ff; --bg-color: #f8fafc;
+            --text-main: #1e293b; --text-muted: #64748b; --border-color: #e2e8f0;
+            --danger: #dc2626; --success: #10b981; --warning: #f59e0b;
+        }
+        * { box-sizing: border-box; }
+        body { margin: 0; font-family: 'Inter', sans-serif; background-color: var(--bg-color); display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
+
+        .header { display: flex; justify-content: space-between; align-items: center; padding: 10px 20px; background: white; border-bottom: 1px solid var(--border-color); z-index: 50; }
+        .header-left { display: flex; align-items: center; gap: 15px; }
+        .menu-btn { background: none; border: none; cursor: pointer; color: var(--text-main); }
+        .header-title { margin: 0; font-size: 15px; font-weight: 700; color: var(--primary-blue); }
+        .header-right { display: flex; align-items: center; gap: 12px; }
+        .user-initial { width: 35px; height: 35px; border-radius: 50%; background-color: var(--primary-blue); color: white; display: flex; align-items: center; justify-content: center; font-weight: bold; }
+
+        .main-layout { display: flex; flex: 1; overflow: hidden; }
+        .sidebar { width: 260px; background: white; border-right: 1px solid var(--border-color); overflow-y: auto; transition: transform 0.3s ease; display: flex; flex-direction: column; }
+        @media (max-width: 768px) { .sidebar { position: fixed; height: calc(100vh - 60px); transform: translateX(-100%); z-index: 40; } .sidebar.open { transform: translateX(0); } .header-title { display: none; } }
+
+        .sidebar-nav { padding: 15px 10px; }
+        .sidebar-section { margin-bottom: 15px; padding-bottom: 10px; border-bottom: 1px solid var(--border-color); }
+        .sidebar-section:last-child { border-bottom: none; }
+        .sidebar .section-title { font-size: 11px; font-weight: 800; color: var(--text-muted); text-transform: uppercase; margin: 10px 15px; padding-bottom: 0; display: block; }
+        .nav-item { display: flex; align-items: center; gap: 12px; padding: 10px 15px; color: var(--text-main); text-decoration: none; font-size: 14px; font-weight: 500; border-radius: 8px; margin-bottom: 2px; transition: all 0.2s; }
+        .nav-item:hover { background-color: var(--bg-color); }
+        .nav-item.active { background-color: var(--light-blue); color: var(--primary-blue); font-weight: 700; border-left: 4px solid var(--primary-blue); }
+        .nav-item.active i { color: var(--primary-blue); }
+
+        .content { flex: 1; padding: 20px; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+        .container { max-width: 1400px; margin: 0 auto; padding-bottom: 40px; }
+        .page-header { margin-bottom: 24px; border-bottom: 2px solid var(--border-color); padding-bottom: 15px; }
+        .page-header h1 { font-size: clamp(20px, 4vw, 26px); color: var(--primary-blue); margin: 0 0 5px 0; font-weight: 800; }
+        .page-header p { color: var(--text-muted); margin: 0; font-size: 14px; }
+
+        .form-card { background: white; border-radius: 16px; padding: 22px; box-shadow: 0 4px 10px rgba(0,0,0,0.04); border: 1px solid var(--border-color); margin-bottom: 22px; }
+        .section-title { display: flex; align-items: center; gap: 10px; font-size: 17px; font-weight: 700; color: var(--primary-blue); margin: 0 0 18px 0; padding-bottom: 12px; border-bottom: 1px solid var(--bg-color); }
+
+        /* Layout de dos columnas: editor a la izquierda, resumen a la derecha */
+        .layout-2col { display: grid; grid-template-columns: minmax(0, 1.9fr) minmax(280px, 1fr); gap: 22px; align-items: start; }
+        @media (max-width: 980px) { .layout-2col { grid-template-columns: 1fr; } }
+
+        .resumen { position: sticky; top: 0; }
+        @media (max-width: 980px) { .resumen { position: static; } }
+
+        .form-label { display: block; font-size: 13px; font-weight: 600; color: var(--text-main); margin-bottom: 6px; }
+        .form-input, .form-select { width: 100%; padding: 10px 12px; background-color: var(--bg-color); border: 1px solid transparent; border-radius: 10px; font-size: 14px; color: var(--text-main); box-sizing: border-box; outline: none; transition: all 0.2s; font-family: inherit; }
+        .form-input:focus, .form-select:focus { background-color: white; border-color: var(--primary-blue); box-shadow: 0 0 0 3px rgba(38,63,164,0.1); }
+        .form-select { cursor: pointer; appearance: none; background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23112A49' stroke-width='2'><path d='M6 9l6 6 6-6'/></svg>"); background-repeat: no-repeat; background-position: right 12px center; padding-right: 36px; }
+
+        .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: flex-end; }
+        .row.between { justify-content: space-between; align-items: center; }
+        .row > .form-group { flex: 1; min-width: 180px; }
+
+        .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 10px 14px; border-radius: 10px; font-weight: 700; font-size: 13px; cursor: pointer; border: 1px solid transparent; font-family: inherit; transition: 0.2s; white-space: nowrap; }
+        .btn-primary { background: var(--primary-blue); color: white; }
+        .btn-outline { background: white; color: var(--primary-blue); border-color: var(--border-color); }
+        .btn-success { background: var(--success); color: white; }
+        .btn-danger { background: var(--danger); color: white; }
+        .btn-sm { padding: 6px 10px; font-size: 12px; }
+
+        .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+        .chip { display: inline-flex; align-items: center; gap: 8px; padding: 8px 12px; background: var(--bg-color); border: 1px solid var(--border-color); border-radius: 999px; font-size: 13px; font-weight: 600; color: var(--text-main); cursor: pointer; transition: 0.2s; }
+        .chip:hover { border-color: var(--primary-blue); }
+        .chip.active { background: var(--light-blue); border-color: var(--primary-blue); color: var(--primary-blue); }
+        .chip .chip-count { background: var(--primary-blue); color: white; border-radius: 999px; padding: 1px 8px; font-size: 11px; }
+
+        .prompt { background: var(--light-blue); border: 1px dashed var(--primary-blue); border-radius: 12px; padding: 16px; margin-bottom: 18px; display: flex; gap: 12px; align-items: flex-end; flex-wrap: wrap; }
+        .prompt label { font-size: 14px; font-weight: 700; color: var(--primary-blue); width: 100%; }
+        .prompt input[type="number"] { width: 110px; }
+
+        /* Tabla de categoría (cada bloque dentro de la hoja) */
+        .cat-table { border: 1px solid var(--border-color); border-radius: 12px; padding: 14px; margin-bottom: 16px; background: #fbfcfe; }
+        .cat-head { display: flex; gap: 10px; align-items: center; margin-bottom: 10px; flex-wrap: wrap; }
+        .cat-head .cat-select { flex: 1; min-width: 200px; }
+        .cat-search { position: relative; margin-bottom: 10px; }
+        .sugerencias { list-style: none; margin: 0; padding: 0; position: absolute; top: 100%; left: 0; right: 0; background: white; border: 1px solid var(--border-color); border-radius: 10px; box-shadow: 0 8px 20px rgba(0,0,0,0.12); max-height: 260px; overflow-y: auto; z-index: 30; display: none; }
+        .sugerencias.show { display: block; }
+        .sugerencias li { padding: 9px 12px; font-size: 13px; cursor: pointer; border-bottom: 1px solid var(--bg-color); color: var(--text-main); }
+        .sugerencias li:last-child { border-bottom: none; }
+        .sugerencias li:hover { background: var(--light-blue); }
+        .sugerencias li .sug-nombre { font-weight: 700; color: var(--primary-blue); }
+        .sugerencias li .sug-meta { font-size: 11px; color: var(--text-muted); }
+
+        .data-table { width: 100%; border-collapse: collapse; }
+        .data-table th { background-color: var(--light-blue); color: var(--primary-blue); font-size: 12px; font-weight: 800; text-transform: uppercase; padding: 8px 10px; text-align: center; border-bottom: 2px solid var(--border-color); }
+        .data-table td { padding: 7px 10px; border-bottom: 1px solid var(--border-color); font-size: 13px; color: var(--text-main); text-align: center; }
+        .data-table tbody tr:last-child td { border-bottom: none; }
+        .data-table .text-left { text-align: left; }
+        .data-table .muted { color: var(--text-muted); font-style: italic; }
+        .data-table .total-row td { font-weight: 800; color: var(--primary-blue); background: var(--light-blue); }
+
+        .cat-count { font-size: 12px; color: var(--text-muted); margin-top: 6px; text-align: right; }
+        .btn-remove-w { background: none; border: none; color: var(--danger); cursor: pointer; font-size: 18px; font-weight: 700; line-height: 1; padding: 0 6px; }
+
+        .empty-note { padding: 20px; text-align: center; color: var(--text-muted); font-size: 14px; }
+        .help-line { font-size: 12px; color: var(--text-muted); margin-top: 8px; }
+    </style>
+</head>
+<body>
+
+    <header class="header">
+        <div class="header-left">
+            <button class="menu-btn" id="toggle-menu"><i data-lucide="menu"></i></button>
+            <img src="https://i.ibb.co/m5RgjgLq/LOGOTIPO2.png" alt="Logo" style="height: 35px; object-fit: contain;">
+            <h1 class="header-title">FORMATO DE SERVICIOS</h1>
+        </div>
+        <div class="header-right">
+            <div class="user-initial" id="user-initial">U</div>
+            <img src="https://i.ibb.co/KcRX1LNZ/LOGOTIPO1.png" alt="User" height="35" style="border-radius:4px;">
+        </div>
+    </header>
+
+    <div class="main-layout">
+        <aside class="sidebar" id="sidebar"></aside>
+
+        <main class="content">
+            <div class="container">
+                <div class="page-header">
+                    <h1>Formato de Servicios</h1>
+                    <p>Crea una hoja por servicio (una sola hoja por servicio para no desbordar los márgenes). Indica cuántas categorías tiene, elige la categoría de cada tabla y agrega al personal buscándolo por plaza, matrícula o nombre. El resumen de la derecha suma el personal asignado por categoría.</p>
+                </div>
+
+                <div class="layout-2col">
+                    <!-- ===== EDITOR (izquierda) ===== -->
+                    <div class="editor">
+                        <div class="form-card">
+                            <h3 class="section-title"><i data-lucide="folder-plus"></i> Hoja por servicio</h3>
+                            <div class="row">
+                                <div class="form-group">
+                                    <label class="form-label" for="servicioInput">Servicio</label>
+                                    <input type="text" class="form-input" id="servicioInput" list="dl-servicios" placeholder="Escribe o elige el servicio (ej. PEDIATRÍA)">
+                                    <datalist id="dl-servicios"></datalist>
+                                </div>
+                                <button class="btn btn-primary" id="btnCrearHoja"><i data-lucide="plus"></i> Crear hoja</button>
+                            </div>
+                            <div id="listaHojas" class="chips"></div>
+                            <p class="help-line">Solo puede existir una hoja por servicio. Si el servicio ya tiene hoja, al pulsar "Crear hoja" se abre esa hoja.</p>
+                        </div>
+
+                        <div class="form-card" id="editorHoja" style="display:none;">
+                            <div class="row between">
+                                <h3 class="section-title" style="margin-bottom:0; border-bottom:none; padding-bottom:0;">Hoja: <span id="hojaActual"></span></h3>
+                                <button class="btn btn-danger btn-sm" id="btnEliminarHoja"><i data-lucide="trash-2"></i> Eliminar hoja</button>
+                            </div>
+
+                            <div class="prompt" id="promptCategorias">
+                                <label>¿Cuántas categorías tiene este servicio?</label>
+                                <div class="form-group" style="margin:0;">
+                                    <input type="number" class="form-input" id="numCategorias" min="1" max="20" value="1">
+                                </div>
+                                <button class="btn btn-success" id="btnGenerarTablas"><i data-lucide="table"></i> Generar tablas</button>
+                            </div>
+
+                            <div id="contenedorCategorias"></div>
+                            <button class="btn btn-outline" id="btnAgregarCategoria"><i data-lucide="plus-circle"></i> Agregar categoría</button>
+                        </div>
+                    </div>
+
+                    <!-- ===== RESUMEN (derecha) ===== -->
+                    <aside class="resumen">
+                        <div class="form-card">
+                            <h3 class="section-title"><i data-lucide="bar-chart-3"></i> Departamento de Enfermería<br><span style="font-size:13px; font-weight:600; color:var(--text-muted);">Personal asignado</span></h3>
+                            <div class="table-responsive" style="overflow-x:auto;">
+                                <table class="data-table">
+                                    <thead>
+                                        <tr><th class="text-left">Categoría</th><th>Total</th></tr>
+                                    </thead>
+                                    <tbody id="resumen-tbody">
+                                        <tr><td colspan="2" class="muted">Sin hoja seleccionada</td></tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                            <p class="help-line">La suma se actualiza al agregar o quitar personal de cada categoría.</p>
+                        </div>
+                    </aside>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        // ===== Firebase =====
+        const firebaseConfig = {
+          apiKey: "AIzaSyBlrkgm8k0veEjLaQeiAUHMiU6TPln9HKs",
+          authDomain: "enfermeria-7e72e.firebaseapp.com",
+          projectId: "enfermeria-7e72e",
+          storageBucket: "enfermeria-7e72e.firebasestorage.app",
+          messagingSenderId: "835871995478",
+          appId: "1:835871995478:web:9f9d9bbf253a5ff047edf7",
+          measurementId: "G-0KXWK8L79Z"
+        };
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.firestore();
+
+        const nombreUsuario = localStorage.getItem('nombre') || 'Trabajador';
+        document.getElementById('user-initial').innerText = nombreUsuario.charAt(0).toUpperCase();
+
+        // ===== Estado =====
+        // HOJAS = { "PEDIATRIA": { categorias: [ {categoria, trabajadores:[{plaza,matricula,nombre,categoria}] } ] } }
+        const HOJAS_KEY = 'serviciosFormato';
+        let HOJAS = {};
+        let actual = null;   // nombre del servicio cuya hoja se está editando
+
+        function esc(s) {
+            return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) {
+                return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c];
+            });
+        }
+
+        // ----- Persistencia -----
+        function loadHojas() {
+            try {
+                const raw = localStorage.getItem(HOJAS_KEY);
+                if (raw) HOJAS = JSON.parse(raw) || {};
+            } catch (e) { HOJAS = {}; }
+        }
+        function saveHojas() {
+            try { localStorage.setItem(HOJAS_KEY, JSON.stringify(HOJAS)); } catch (e) {}
+            try { db.collection('formatoServicios').doc('hojas').set({ hojas: HOJAS }); } catch (e) {}
+        }
+
+        // ----- Base de datos de personal (catálogo de trabajadores) -----
+        function basePersonal() {
+            try { return JSON.parse(localStorage.getItem('baseDatosPersonal')) || []; } catch (e) { return []; }
+        }
+        // Categorías disponibles: las distintas que aparecen en la base de datos
+        function categoriasDisponibles() {
+            const set = {};
+            basePersonal().forEach(function (r) {
+                const c = String(r.categoria || '').trim().toUpperCase();
+                if (c) set[c] = true;
+            });
+            // también las ya usadas en hojas existentes
+            Object.keys(HOJAS).forEach(function (s) {
+                HOJAS[s].categorias.forEach(function (c) {
+                    if (c.categoria) set[String(c.categoria).toUpperCase()] = true;
+                });
+            });
+            return Object.keys(set).sort();
+        }
+        // Búsqueda de trabajador por plaza, matrícula o nombre
+        function buscarTrabajadores(q) {
+            const qq = String(q || '').trim().toLowerCase();
+            if (!qq) return [];
+            return basePersonal().filter(function (r) {
+                return ['plaza', 'matricula', 'nombre'].some(function (f) {
+                    return String(r[f] || '').toLowerCase().indexOf(qq) >= 0;
+                });
+            }).slice(0, 8);
+        }
+
+        // ===== Render de la lista de hojas (chips) =====
+        function renderListaHojas() {
+            const cont = document.getElementById('listaHojas');
+            const nombres = Object.keys(HOJAS);
+            if (!nombres.length) { cont.innerHTML = '<span class="help-line">Aún no has creado hojas.</span>'; return; }
+            cont.innerHTML = nombres.map(function (s) {
+                const total = HOJAS[s].categorias.reduce(function (a, c) { return a + (c.trabajadores ? c.trabajadores.length : 0); }, 0);
+                return '<span class="chip' + (s === actual ? ' active' : '') + '" data-serv="' + esc(s) + '">' + esc(s) + ' <span class="chip-count">' + total + '</span></span>';
+            }).join('');
+        }
+
+        // ===== Render del editor de la hoja actual =====
+        function renderEditor() {
+            const editor = document.getElementById('editorHoja');
+            if (!actual || !HOJAS[actual]) {
+                editor.style.display = 'none';
+                renderResumen();
+                return;
+            }
+            editor.style.display = 'block';
+            document.getElementById('hojaActual').textContent = actual;
+            const hoja = HOJAS[actual];
+            const promptEl = document.getElementById('promptCategorias');
+            promptEl.style.display = hoja.categorias.length ? 'none' : 'flex';
+            renderCategorias();
+            renderResumen();
+        }
+
+        function renderCategorias() {
+            const cont = document.getElementById('contenedorCategorias');
+            const hoja = HOJAS[actual];
+            if (!hoja.categorias.length) { cont.innerHTML = ''; return; }
+            const cats = categoriasDisponibles();
+            cont.innerHTML = hoja.categorias.map(function (cat, idx) {
+                const opts = '<option value="">— Selecciona la categoría —</option>' +
+                    cats.map(function (c) { return '<option value="' + esc(c) + '"' + (c === cat.categoria ? ' selected' : '') + '>' + esc(c) + '</option>'; }).join('');
+                const filas = (cat.trabajadores && cat.trabajadores.length)
+                    ? cat.trabajadores.map(function (t, i) {
+                        return '<tr><td>' + (i + 1) + '</td><td>' + esc(t.plaza) + '</td><td>' + esc(t.matricula) + '</td><td class="text-left">' + esc(t.nombre) + '</td>'
+                            + '<td><button class="btn-remove-w" data-cat="' + idx + '" data-w="' + i + '" title="Quitar">&times;</button></td></tr>';
+                    }).join('')
+                    : '<tr><td colspan="5" class="muted">Aún sin trabajadores. Busca arriba para agregar.</td></tr>';
+                return '<div class="cat-table" data-idx="' + idx + '">'
+                    + '<div class="cat-head">'
+                        + '<select class="form-select cat-select" data-idx="' + idx + '">' + opts + '</select>'
+                        + '<button class="btn btn-danger btn-sm btn-remove-cat" data-idx="' + idx + '"><i data-lucide="x"></i> Quitar tabla</button>'
+                    + '</div>'
+                    + '<div class="cat-search">'
+                        + '<input type="text" class="form-input busqueda-input" data-idx="' + idx + '" placeholder="Buscar por plaza, matrícula o nombre..." autocomplete="off">'
+                        + '<ul class="sugerencias" data-idx="' + idx + '"></ul>'
+                    + '</div>'
+                    + '<div style="overflow-x:auto;"><table class="data-table">'
+                        + '<thead><tr><th>#</th><th>Plaza</th><th>Matrícula</th><th class="text-left">Nombre</th><th></th></tr></thead>'
+                        + '<tbody>' + filas + '</tbody>'
+                    + '</table></div>'
+                    + '<div class="cat-count">' + (cat.trabajadores ? cat.trabajadores.length : 0) + ' trabajador(es)</div>'
+                + '</div>';
+            }).join('');
+            lucide.createIcons();
+        }
+
+        // ===== Resumen (suma por categoría) =====
+        function renderResumen() {
+            const tbody = document.getElementById('resumen-tbody');
+            if (!actual || !HOJAS[actual]) {
+                tbody.innerHTML = '<tr><td colspan="2" class="muted">Sin hoja seleccionada</td></tr>';
+                return;
+            }
+            const hoja = HOJAS[actual];
+            const conteo = {};
+            let total = 0;
+            hoja.categorias.forEach(function (c) {
+                const key = c.categoria || 'Sin categoría';
+                const n = (c.trabajadores ? c.trabajadores.length : 0);
+                conteo[key] = (conteo[key] || 0) + n;
+                total += n;
+            });
+            const claves = Object.keys(conteo);
+            if (!claves.length) {
+                tbody.innerHTML = '<tr><td colspan="2" class="muted">Agrega categorías y personal para ver el conteo.</td></tr>';
+                return;
+            }
+            tbody.innerHTML = claves.map(function (k) {
+                return '<tr><td class="text-left">' + esc(k) + '</td><td>' + conteo[k] + '</td></tr>';
+            }).join('') + '<tr class="total-row"><td class="text-left">TOTAL</td><td>' + total + '</td></tr>';
+        }
+
+        // ===== Acciones sobre la hoja =====
+        function crearHoja(nombre) {
+            nombre = String(nombre || '').trim().toUpperCase();
+            if (!nombre) { alert('Escribe el nombre del servicio.'); return; }
+            if (!HOJAS[nombre]) {
+                HOJAS[nombre] = { categorias: [] };
+                saveHojas();
+            }
+            actual = nombre;
+            renderListaHojas();
+            renderEditor();
+        }
+
+        function generarTablas(n) {
+            if (!actual || !HOJAS[actual]) return;
+            n = Math.max(1, Math.min(20, parseInt(n, 10) || 1));
+            HOJAS[actual].categorias = [];
+            for (var i = 0; i < n; i++) HOJAS[actual].categorias.push({ categoria: '', trabajadores: [] });
+            saveHojas();
+            renderEditor();
+        }
+        function agregarCategoria() {
+            if (!actual || !HOJAS[actual]) return;
+            HOJAS[actual].categorias.push({ categoria: '', trabajadores: [] });
+            saveHojas();
+            renderEditor();
+        }
+        function quitarCategoria(idx) {
+            if (!actual || !HOJAS[actual]) return;
+            HOJAS[actual].categorias.splice(idx, 1);
+            saveHojas();
+            renderEditor();
+        }
+        function setCategoria(idx, valor) {
+            HOJAS[actual].categorias[idx].categoria = String(valor || '').trim().toUpperCase();
+            saveHojas();
+            renderResumen();
+        }
+        function agregarTrabajador(idx, trabajador) {
+            const cat = HOJAS[actual].categorias[idx];
+            // Evitar duplicados dentro de la misma tabla (por matrícula)
+            const dup = cat.trabajadores.some(function (t) { return String(t.matricula) === String(trabajador.matricula); });
+            if (dup) { alert('Ese trabajador ya está en esta categoría.'); return; }
+            cat.trabajadores.push({ plaza: trabajador.plaza, matricula: trabajador.matricula, nombre: trabajador.nombre, categoria: cat.categoria || trabajador.categoria });
+            saveHojas();
+            renderCategorias();
+            renderResumen();
+            renderListaHojas();
+        }
+        function quitarTrabajador(idx, wIdx) {
+            HOJAS[actual].categorias[idx].trabajadores.splice(wIdx, 1);
+            saveHojas();
+            renderCategorias();
+            renderResumen();
+            renderListaHojas();
+        }
+        function eliminarHoja() {
+            if (!actual) return;
+            if (!confirm('¿Eliminar la hoja de "' + actual + '"? Esta acción no se puede deshacer.')) return;
+            delete HOJAS[actual];
+            actual = null;
+            saveHojas();
+            renderListaHojas();
+            renderEditor();
+        }
+
+        // ===== Autocomplete de búsqueda =====
+        function mostrarSugerencias(input, idx) {
+            const ul = document.querySelector('.sugerencias[data-idx="' + idx + '"]');
+            const res = buscarTrabajadores(input.value);
+            if (!res.length) { ul.classList.remove('show'); ul.innerHTML = ''; return; }
+            ul.innerHTML = res.map(function (r, i) {
+                return '<li data-idx="' + idx + '" data-i="' + i + '">'
+                    + '<div class="sug-nombre">' + esc(r.nombre || '—') + '</div>'
+                    + '<div class="sug-meta">Matrícula: ' + esc(r.matricula) + ' · Plaza: ' + esc(r.plaza) + ' · ' + esc(r.categoria) + '</div>'
+                    + '</li>';
+            }).join('');
+            ul.classList.add('show');
+            // Guardar resultados temporalmente para el clic
+            input._resultados = res;
+        }
+
+        // ===== Init =====
+        document.addEventListener('DOMContentLoaded', function () {
+            fetch('menu.html').then(function (r) { return r.text(); }).then(function (html) {
+                document.getElementById('sidebar').innerHTML = html;
+                lucide.createIcons();
+                const link = document.getElementById('link-servicios');
+                if (link) link.classList.add('active');
+            });
+
+            document.getElementById('toggle-menu').addEventListener('click', function () {
+                document.getElementById('sidebar').classList.toggle('open');
+            });
+
+            // Datalist de servicios (desde el catálogo servicio.html)
+            const dl = document.getElementById('dl-servicios');
+            dl.innerHTML = Catalogos.servicios().map(function (s) { return '<option value="' + esc(s) + '"></option>'; }).join('');
+
+            // Cargar hojas guardadas + respaldo Firebase
+            loadHojas();
+            db.collection('formatoServicios').doc('hojas').get().then(function (doc) {
+                if (doc.exists && doc.data() && doc.data().hojas) {
+                    HOJAS = doc.data().hojas || {};
+                    try { localStorage.setItem(HOJAS_KEY, JSON.stringify(HOJAS)); } catch (e) {}
+                    renderListaHojas();
+                    renderEditor();
+                }
+            }).catch(function (e) { console.warn('No se cargó el respaldo de Firebase:', e); });
+
+            renderListaHojas();
+            renderEditor();
+
+            // Botón crear hoja
+            document.getElementById('btnCrearHoja').addEventListener('click', function () {
+                crearHoja(document.getElementById('servicioInput').value);
+                document.getElementById('servicioInput').value = '';
+            });
+            document.getElementById('servicioInput').addEventListener('keydown', function (e) {
+                if (e.key === 'Enter') { e.preventDefault(); document.getElementById('btnCrearHoja').click(); }
+            });
+
+            // Chips: cambiar de hoja
+            document.getElementById('listaHojas').addEventListener('click', function (e) {
+                const chip = e.target.closest('.chip');
+                if (!chip) return;
+                actual = chip.dataset.serv;
+                renderListaHojas();
+                renderEditor();
+            });
+
+            // Generar tablas
+            document.getElementById('btnGenerarTablas').addEventListener('click', function () {
+                generarTablas(document.getElementById('numCategorias').value);
+            });
+            // Agregar categoría
+            document.getElementById('btnAgregarCategoria').addEventListener('click', agregarCategoria);
+            // Eliminar hoja
+            document.getElementById('btnEliminarHoja').addEventListener('click', eliminarHoja);
+
+            // Delegación de eventos dentro del contenedor de categorías
+            const cont = document.getElementById('contenedorCategorias');
+            cont.addEventListener('change', function (e) {
+                if (e.target.classList.contains('cat-select')) {
+                    setCategoria(parseInt(e.target.dataset.idx, 10), e.target.value);
+                }
+            });
+            cont.addEventListener('click', function (e) {
+                const removeCat = e.target.closest('.btn-remove-cat');
+                if (removeCat) { quitarCategoria(parseInt(removeCat.dataset.idx, 10)); return; }
+                const removeW = e.target.closest('.btn-remove-w');
+                if (removeW) { quitarTrabajador(parseInt(removeW.dataset.cat, 10), parseInt(removeW.dataset.w, 10)); return; }
+                const li = e.target.closest('.sugerencias li');
+                if (li) {
+                    const idx = parseInt(li.dataset.idx, 10);
+                    const i = parseInt(li.dataset.i, 10);
+                    const input = document.querySelector('.busqueda-input[data-idx="' + idx + '"]');
+                    if (input && input._resultados && input._resultados[i]) {
+                        agregarTrabajador(idx, input._resultados[i]);
+                    }
+                }
+            });
+            cont.addEventListener('input', function (e) {
+                if (e.target.classList.contains('busqueda-input')) {
+                    mostrarSugerencias(e.target, parseInt(e.target.dataset.idx, 10));
+                }
+            });
+            // Cerrar sugerencias al hacer clic fuera
+            document.addEventListener('click', function (e) {
+                if (!e.target.closest('.cat-search')) {
+                    document.querySelectorAll('.sugerencias.show').forEach(function (ul) { ul.classList.remove('show'); });
+                }
+            });
+        });
+    </script>
+</body>
+</html>

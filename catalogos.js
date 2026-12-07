@@ -7,6 +7,7 @@
 //   Catalogos.turnos()               -> ['MATUTINO','VESPERTINO','NOCTURNO','JA', ...]
 //   Catalogos.servicios()            -> ['PEDIATRIA','URGENCIAS', ...]
 //   Catalogos.descansos()            -> ['LUN-MAR','MAR-MIE', ... ,'LUN-VIER', ...]
+//   Catalogos.contrataciones()       -> ['BASE','HONORARIOS','EVENTUAL','CONFIANZA','INTERINATO']
 //   Catalogos.descansosPorTurno(t)   -> subconjunto de descansos según el turno
 //   Catalogos.poblarSelect(sel, valores, {vacio})
 //   Catalogos.poblarDatalist(input, valores)   -> lista desplegable sobre un <input>
@@ -22,6 +23,7 @@
     var TURNOS_KEY = 'turnosHospital';
     var DESCANSOS_KEY = 'descansosHospital';
     var SERVICIOS_KEY = 'serviciosHospital';
+    var CONTRATACIONES_KEY = 'contratacionesHospital';
 
     var TURNOS_DEFAULT = ['MATUTINO', 'VESPERTINO', 'NOCTURNO', 'JA'];
     var DESCANSOS_DEFAULT = [
@@ -30,6 +32,7 @@
         'LUN-VIER', ''
     ];
     var SERVICIOS_DEFAULT = [];
+    var CONTRATACIONES_DEFAULT = ['BASE', 'HONORARIOS', 'EVENTUAL', 'CONFIANZA', 'INTERINATO'];
 
     function esc(s) {
         return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) {
@@ -57,6 +60,7 @@
         turnos: function () { return leer(TURNOS_KEY, TURNOS_DEFAULT); },
         servicios: function () { return leer(SERVICIOS_KEY, SERVICIOS_DEFAULT); },
         descansos: function () { return leer(DESCANSOS_KEY, DESCANSOS_DEFAULT); },
+        contrataciones: function () { return leer(CONTRATACIONES_KEY, CONTRATACIONES_DEFAULT); },
 
         // Subconjunto de descansos que toca mostrar según el turno elegido.
         descansosPorTurno: function (turno) {

@@ -184,8 +184,8 @@
                             <input type="date" class="form-input" id="fingreso" name="fingreso">
                         </div>
                         <div class="form-group">
-                            <label class="form-label">Contratación</label>
-                            <input type="text" class="form-input" id="contratacion" name="contratacion" value="BASE">
+                            <label class="form-label">Tipo de contratación</label>
+                            <select class="form-select" id="contratacion" name="contratacion"></select>
                         </div>
                     </div>
 
@@ -374,6 +374,11 @@
             Catalogos.enlazarTurnoDescansos('turno', 'descansos');
             Catalogos.poblarDatalist(document.getElementById('servicio1'), Catalogos.servicios());
             Catalogos.poblarDatalist(document.getElementById('servicio2'), Catalogos.servicios());
+            // Tipo de contratación: lista desplegable desde el catálogo
+            const _contrSel = document.getElementById('contratacion');
+            if (_contrSel) {
+                Catalogos.poblarSelect(_contrSel, Catalogos.contrataciones(), { vacio: null });
+            }
 
             document.getElementById('toggle-menu').addEventListener('click', () => {
                 document.getElementById('sidebar').classList.toggle('open');

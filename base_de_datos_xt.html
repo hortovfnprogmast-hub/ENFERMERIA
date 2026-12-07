@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Base de Datos (por Turno) | Enfermería</title>
+
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+
+    <!-- LIBRERÍAS DE FIREBASE -->
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
+
+    <style>
+        :root {
+            --primary-blue: #112A49; --light-blue: #eef2ff; --bg-color: #f8fafc;
+            --text-main: #1e293b; --text-muted: #64748b; --border-color: #e2e8f0;
+            --danger: #dc2626; --success: #10b981; --warning: #f59e0b;
+            --green-imss: #1b8a5a;
+        }
+
+        body { margin: 0; font-family: 'Inter', sans-serif; background-color: var(--bg-color); display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
+
+        .header { display: flex; justify-content: space-between; align-items: center; padding: 10px 20px; background: white; border-bottom: 1px solid var(--border-color); z-index: 50; }
+        .header-left { display: flex; align-items: center; gap: 15px; }
+        .menu-btn { background: none; border: none; cursor: pointer; color: var(--text-main); }
+        .header-title { margin: 0; font-size: 15px; font-weight: 700; color: var(--primary-blue); }
+        .header-right { display: flex; align-items: center; gap: 12px; }
+        .user-initial { width: 35px; height: 35px; border-radius: 50%; background-color: var(--primary-blue); color: white; display: flex; align-items: center; justify-content: center; font-weight: bold; }
+
+        .main-layout { display: flex; flex: 1; overflow: hidden; }
+        .sidebar { width: 260px; background: white; border-right: 1px solid var(--border-color); overflow-y: auto; transition: transform 0.3s ease; display: flex; flex-direction: column; }
+        @media (max-width: 768px) { .sidebar { position: fixed; height: calc(100vh - 60px); transform: translateX(-100%); z-index: 40; } .sidebar.open { transform: translateX(0); } .header-title { display: none; } }
+
+        .sidebar-nav { padding: 15px 10px; }
+        .sidebar-section { margin-bottom: 15px; padding-bottom: 10px; border-bottom: 1px solid var(--border-color); }
+        .sidebar-section:last-child { border-bottom: none; }
+        .sidebar .section-title { font-size: 11px; font-weight: 800; color: var(--text-muted); text-transform: uppercase; margin: 10px 15px; padding-bottom: 0; display: block; }
+        .nav-item { display: flex; align-items: center; gap: 12px; padding: 10px 15px; color: var(--text-main); text-decoration: none; font-size: 14px; font-weight: 500; border-radius: 8px; margin-bottom: 2px; transition: all 0.2s; }
+        .nav-item:hover { background-color: var(--bg-color); }
+        .nav-item.active { background-color: var(--light-blue); color: var(--primary-blue); font-weight: 700; border-left: 4px solid var(--primary-blue); }
+        .nav-item.active i { color: var(--primary-blue); }
+
+        .content { flex: 1; padding: 20px; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+        .container { max-width: none; margin: 0 auto; padding-bottom: 50px; }
+
+        .page-header { margin-bottom: 20px; border-bottom: 2px solid var(--border-color); padding-bottom: 15px; }
+        .page-header h1 { font-size: 24px; color: var(--primary-blue); margin: 0 0 5px 0; font-weight: 800; display: flex; align-items: center; gap: 10px; }
+        .page-header p { color: var(--text-muted); margin: 0; font-size: 14px; }
+
+        /* TOOLBAR: buscador y botones en la MISMA LÍNEA horizontal */
+        .toolbar { background: white; border-radius: 16px; padding: 14px 16px; box-shadow: 0 4px 10px rgba(0,0,0,0.04); border: 1px solid var(--border-color); margin-bottom: 16px; display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+        .search-wrap { position: relative; flex: 1 1 280px; min-width: 240px; }
+        /* Icono de la lupa a la misma altura que la barra: se apunta a i Y svg
+           porque lucide reemplaza el <i> por <svg> y el selector de solo i perdía
+           la posición absoluta (el ícono quedaba arriba de la barra). */
+        .search-wrap i, .search-wrap svg { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: var(--text-muted); width: 18px; height: 18px; pointer-events: none; }
+        .search-input { width: 100%; padding: 11px 14px 11px 38px; background-color: var(--bg-color); border: 1px solid transparent; border-radius: 10px; font-size: 14px; color: var(--text-main); box-sizing: border-box; outline: none; transition: all 0.2s; font-family: inherit; }
+        .search-input:focus { background-color: white; border-color: var(--primary-blue); box-shadow: 0 0 0 3px rgba(38,63,164,0.1); }
+
+        .btn-group { display: flex; flex-wrap: wrap; gap: 8px; }
+
+        /* Filtro por turno (pestaña entre la barra de búsqueda y los botones) */
+        .turno-select { flex: 0 0 auto; min-width: 150px; padding: 11px 12px; background-color: var(--bg-color); border: 1px solid var(--border-color); border-radius: 10px; font-size: 13px; font-weight: 700; color: var(--primary-blue); font-family: inherit; outline: none; cursor: pointer; box-sizing: border-box; transition: all 0.2s; }
+        .turno-select:focus { background-color: white; border-color: var(--primary-blue); box-shadow: 0 0 0 3px rgba(38,63,164,0.1); }
+        .turno-select option { font-weight: 600; color: var(--text-main); }
+        /* Los cuatro botones del mismo ancho que el botón Importar CSV */
+        .btn { display: inline-flex; align-items: center; justify-content: center; min-width: 132px; gap: 6px; padding: 10px 12px; border-radius: 10px; font-weight: 700; font-size: 12.5px; cursor: pointer; border: 1px solid transparent; font-family: inherit; transition: 0.2s; white-space: nowrap; }
+        .btn i, .btn svg { width: 15px; height: 15px; }
+        .btn-primary { background: var(--primary-blue); color: white; }
+        .btn-primary:hover { background: #1a2a6e; }
+        .btn-outline { background: white; color: var(--text-main); border-color: var(--border-color); }
+        .btn-outline:hover { background: var(--bg-color); }
+        .btn-danger { background: white; color: var(--danger); border-color: var(--border-color); }
+        .btn-danger:hover { background: #fef2f2; border-color: var(--danger); }
+        .btn-success { background: var(--green-imss); color: white; }
+        .btn-success:hover { background: #146a45; }
+
+        .result-count { font-size: 13px; color: var(--text-muted); margin-bottom: 10px; font-weight: 600; }
+        .result-count b { color: var(--text-main); }
+
+        /* TABLA */
+        .table-card { background: white; border-radius: 16px; box-shadow: 0 4px 10px rgba(0,0,0,0.04); border: 1px solid var(--border-color); overflow: hidden; }
+        .table-scroll { overflow-x: auto; max-height: calc(100vh - 320px); overflow-y: auto; }
+        table.db-table { border-collapse: collapse; font-size: 12px; font-family: Arial, Helvetica, sans-serif; width: 100%; table-layout: fixed; }
+        table.db-table th, table.db-table td { border: 1px solid var(--border-color); padding: 7px 8px; text-align: center; vertical-align: middle; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        table.db-table thead th { background: var(--primary-blue); color: #fff; font-weight: 700; position: sticky; top: 0; z-index: 2; }
+        table.db-table thead th.group { background: #0f2138; }
+        table.db-table thead th.sub { background: #1b3556; font-size: 11px; font-weight: 600; }
+        table.db-table thead th.col-num-h { background: #0a1726; }
+
+        /* Encabezados y celdas con texto ajustado (multilínea) para que se vea
+           todo lo escrito, sobre todo en TIPO DE PLAZA y TIPO DE CONTRATACIÓN */
+        table.db-table thead th.wrap { white-space: normal; line-height: 1.2; }
+        table.db-table td.wrap-cell { white-space: normal; }
+
+        /* Columna # fija a la izquierda */
+        table.db-table th.col-num-h, table.db-table td.col-num { position: sticky; left: 0; z-index: 3; }
+        table.db-table td.col-num { background: #f1f5f9; font-weight: 700; color: var(--text-muted); }
+        table.db-table thead th.col-num-h { z-index: 4; }
+
+        table.db-table tbody tr:nth-child(even) { background: #f8fafc; }
+        table.db-table tbody tr:nth-child(even) td.col-num { background: #eef2f7; }
+        table.db-table tbody tr:hover { background: var(--light-blue); }
+        table.db-table tbody tr:hover td.col-num { background: #e0e7ff; }
+
+        td.text-left { text-align: left !important; padding-left: 8px !important; }
+        td.vac-cell { color: var(--green-imss); font-weight: 700; }
+        td.mono { font-family: 'Courier New', monospace; letter-spacing: 0.3px; }
+
+        /* Empty state */
+        .empty-state { padding: 60px 20px; text-align: center; color: var(--text-muted); }
+        .empty-state i { width: 48px; height: 48px; color: var(--border-color); margin-bottom: 12px; }
+        .empty-state h3 { font-size: 16px; color: var(--text-main); margin: 0 0 6px 0; font-weight: 700; }
+        .empty-state p { font-size: 13px; margin: 0; }
+        .empty-state .hint { margin-top: 14px; font-size: 12px; color: var(--text-muted); }
+
+        .help-line { font-size: 12px; color: var(--text-muted); margin-top: 10px; }
+        .help-line a { color: var(--primary-blue); font-weight: 600; text-decoration: none; cursor: pointer; }
+        .help-line a:hover { text-decoration: underline; }
+
+        .drag-active { border-color: var(--primary-blue) !important; background: var(--light-blue) !important; }
+    </style>
+</head>
+<body>
+
+    <header class="header">
+        <div class="header-left">
+            <button class="menu-btn" id="toggle-menu"><i data-lucide="menu"></i></button>
+            <img src="https://i.ibb.co/m5RgjgLq/LOGOTIPO2.png" alt="Logo" style="height: 35px; object-fit: contain;">
+            <h1 class="header-title">BASE DE DATOS (TURNO)</h1>
+        </div>
+        <div class="header-right">
+            <div class="user-initial" id="user-initial">U</div>
+            <img src="https://i.ibb.co/KcRX1LNZ/LOGOTIPO1.png" alt="User" height="35" style="border-radius:4px;">
+        </div>
+    </header>
+
+    <div class="main-layout">
+        <aside class="sidebar" id="sidebar"></aside>
+
+        <main class="content">
+            <div class="container">
+                <div class="page-header">
+                    <h1><i data-lucide="database"></i> Base de Datos de Personal</h1>
+                    <p>Importa tu archivo CSV (UTF-8, delimitado por comas) y filtra la información por cualquier columna.</p>
+                </div>
+
+                <!-- TOOLBAR -->
+                <div class="toolbar" id="toolbar">
+                    <div class="search-wrap">
+                        <i data-lucide="search"></i>
+                        <input type="text" id="searchInput" class="search-input" placeholder="Buscar por cualquier encabezado: nombre, matrícula, categoría, CURP, servicio...">
+                    </div>
+                    <!-- Filtro automático por turno: matutino, vespertino o nocturno -->
+                    <select id="filtroTurno" class="turno-select" title="Filtrar por turno">
+                        <option value="todos">Todos los turnos</option>
+                    </select>
+                    <div class="btn-group">
+                        <button class="btn btn-primary" id="btnImport"><i data-lucide="upload"></i> Importar CSV</button>
+                        <button class="btn btn-outline" id="btnTemplate"><i data-lucide="file-down"></i> Plantilla</button>
+                        <button class="btn btn-success" id="btnExport"><i data-lucide="download"></i> Exportar CSV</button>
+                        <button class="btn btn-danger" id="btnClear"><i data-lucide="trash-2"></i> Limpiar</button>
+                    </div>
+                    <input type="file" id="csvFile" accept=".csv,text/csv" style="display:none;">
+                </div>
+
+                <div class="result-count" id="result-count">No hay registros. Importa un archivo CSV para empezar.</div>
+                <div class="help-line" id="help-line">
+                    ¿Sin CSV todavía? <a id="lnkTemplate">Descarga la plantilla</a> con el orden de columnas y rellénala en Excel o Bloc de notas.
+                </div>
+
+                <!-- TABLA -->
+                <div class="table-card" id="tableCard">
+                    <div class="table-scroll">
+                        <table class="db-table">
+                            <colgroup>
+                                <col style="width: 44px;">
+                                <col style="width: 78px;">
+                                <col style="width: 88px;">
+                                <col style="width: 360px;">  <!-- NOMBRE: igual que CATEGORÍA -->
+                                <col style="width: 360px;">  <!-- CATEGORÍA -->
+                                <col style="width: 120px;">  <!-- CATEGORÍA CORTA: 1/3 del tamaño de CATEGORÍA -->
+                                <col style="width: 94px;">   <!-- DESCANSOS -1/3 (140 -> 94) -->
+                                <col style="width: 276px;">  <!-- HORARIO TURNO x3 (92 -> 276) -->
+                                <col style="width: 70px;">   <!-- TIPO DE PLAZA -10% (78 -> 70) -->
+                                <col style="width: 105px;">  <!-- FECHA DE INGRESO -20% (131 -> 105) -->
+                                <col style="width: 55px;">   <!-- AÑOS -10% -->
+                                <col style="width: 55px;">   <!-- QNAS. -10% -->
+                                <col style="width: 55px;">   <!-- DÍAS -10% -->
+                                <col style="width: 38px;">
+                                <col style="width: 38px;">
+                                <col style="width: 38px;">
+                                <col style="width: 38px;">
+                                <col style="width: 38px;">
+                                <col style="width: 38px;">
+                                <col style="width: 38px;">
+                                <col style="width: 38px;">
+                                <col style="width: 260px;">  <!-- CURP x2 (130 -> 260) -->
+                                <col style="width: 117px;">  <!-- SERVICIO -10% (130 -> 117) -->
+                                <col style="width: 117px;">  <!-- SERVICIO -10% (130 -> 117) -->
+                                <col style="width: 115px;">  <!-- TIPO DE CONTRATACIÓN: igual, encabezado ajustado -->
+                            </colgroup>
+                            <thead>
+                                <tr>
+                                    <th rowspan="2" class="col-num-h">#</th>
+                                    <th rowspan="2">PLAZA</th>
+                                    <th rowspan="2">MATRÍCULA</th>
+                                    <th rowspan="2">NOMBRE</th>
+                                    <th rowspan="2">CATEGORÍA</th>
+                                    <th rowspan="2" class="wrap">CATEGORÍA CORTA</th>
+                                    <th rowspan="2">DESCANSOS</th>
+                                    <th rowspan="2">HORARIO TURNO</th>
+                                    <th rowspan="2" class="wrap">TIPO DE PLAZA</th>
+                                    <th rowspan="2" class="wrap">FECHA DE INGRESO</th>
+                                    <th colspan="3" class="group">ANTIGÜEDAD</th>
+                                    <th colspan="8" class="group">VACACIONES</th>
+                                    <th rowspan="2">CURP</th>
+                                    <th rowspan="2">SERVICIO 1</th>
+                                    <th rowspan="2">SERVICIO 2</th>
+                                    <th rowspan="2" class="wrap">TIPO DE CONTRATACIÓN</th>
+                                </tr>
+                                <tr>
+                                    <th class="sub">AÑOS</th>
+                                    <th class="sub">QNAS.</th>
+                                    <th class="sub">DÍAS</th>
+                                    <th class="sub">R</th>
+                                    <th class="sub">M</th>
+                                    <th class="sub">R</th>
+                                    <th class="sub">M</th>
+                                    <th class="sub">R</th>
+                                    <th class="sub">M</th>
+                                    <th class="sub">R</th>
+                                    <th class="sub">M</th>
+                                </tr>
+                            </thead>
+                            <tbody id="db-tbody"></tbody>
+                        </table>
+                    </div>
+                    <div class="empty-state" id="empty-state">
+                        <i data-lucide="database"></i>
+                        <h3>Sin registros</h3>
+                        <p>Importa un archivo CSV para llenar la base de datos.</p>
+                        <p class="hint">Pulsa <b>Importar CSV</b> arriba, o arrastra el archivo sobre esta área.</p>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        // VALIDACIÓN DE SESIÓN ACTIVA
+        if (!localStorage.getItem('usuario')) {
+            window.location.href = 'index.html';
+        }
+
+        // Configuración de Firebase (mismo proyecto que el resto de la app)
+        const firebaseConfig = {
+          apiKey: "AIzaSyBlrkgm8k0veEjLaQeiAUHMiU6TPln9HKs",
+          authDomain: "enfermeria-7e72e.firebaseapp.com",
+          projectId: "enfermeria-7e72e",
+          storageBucket: "enfermeria-7e72e.firebasestorage.app",
+          messagingSenderId: "835871995478",
+          appId: "1:835871995478:web:9f9d9bbf253a5ff047edf7",
+          measurementId: "G-0KXWK8L79Z"
+        };
+        firebase.initializeApp(firebaseConfig);
+
+        const nombreUsuario = localStorage.getItem('nombre') || 'Usuario';
+        document.getElementById('user-initial').innerText = nombreUsuario.charAt(0).toUpperCase();
+
+        // ============================================================
+        //  DEFINICIÓN DE COLUMNAS (24 datos + # de numeración)
+        //  El orden de FIELDS es el orden canónico del CSV.
+        //  categoria_corta: se llena en la página Categoría (mapeo) y
+        //  aquí se refleja automáticamente.
+        // ============================================================
+        const FIELDS = [
+            'plaza','matricula','nombre','categoria','categoria_corta','descansos','horario_turno','tipo_plaza','fecha_ingreso',
+            'antig_anios','antig_quincenas','antig_dias',
+            'vac_r1','vac_m1','vac_r2','vac_m2','vac_r3','vac_m3','vac_r4','vac_m4',
+            'curp','servicio1','servicio2','tipo_contratacion'
+        ];
+
+        const CSV_HEADER = [
+            'PLAZA','MATRICULA','NOMBRE','CATEGORIA','CATEGORIA CORTA','DESCANSOS','HORARIO TURNO','TIPO DE PLAZA','FECHA DE INGRESO',
+            'AÑOS','QUINCENAS','DIAS','R1','M1','R2','M2','R3','M3','R4','M4',
+            'CURP','SERVICIO 1','SERVICIO 2','TIPO DE CONTRATACION'
+        ];
+
+        const CSV_SAMPLE = [
+            '15659','99360450','COLIN GALICIA WILMA PATRICIA','ENFERMERA ESPECIALISTA','ENF. ESP.','SAB-DOM','VESPERTINO','A0','2020-01-15',
+            '6','72','0','13','2','23','3','-','-','-','-',
+            'COGA800415MDFLRN09','PEDIATRIA MEDICA','URGENCIAS','BASE'
+        ];
+
+        const STORAGE_KEY = 'baseDatosPersonal';
+        let DATA = [];
+
+        // ---- Mapeo de CATEGORÍA -> CATEGORÍA CORTA (lo edita la página categoria.html) ----
+        const CORTAS_KEY = 'categoriasCortas';
+        let CORTAS = {};
+        function loadCortas() {
+            try {
+                const raw = localStorage.getItem(CORTAS_KEY);
+                if (raw) { CORTAS = JSON.parse(raw) || {}; }
+            } catch (e) { CORTAS = {}; }
+        }
+        // Valor efectivo de la columna CATEGORÍA CORTA:
+        // primero el mapeo guardado desde la página Categoría; si no, el valor del CSV.
+        function cortaEfectiva(r) {
+            const c = CORTAS[r.categoria];
+            if (c != null && String(c).trim() !== '') return String(c);
+            return String(r.categoria_corta || '');
+        }
+
+        // ---- Catálogo de turnos (lo edita la página turno.html) ----
+        // Esta versión XT filtra automáticamente por turno: al elegir
+        // matutino, vespertino o nocturno, solo se ven las filas cuyo
+        // HORARIO TURNO coincide.
+        const TURNOS_KEY = 'turnosHospital';
+        const TURNOS_DEFAULT = ['MATUTINO', 'VESPERTINO', 'NOCTURNO'];
+        let TURNOS = TURNOS_DEFAULT.slice();
+        function loadTurnosCatalogo() {
+            try {
+                const raw = localStorage.getItem(TURNOS_KEY);
+                if (raw) {
+                    const arr = JSON.parse(raw) || [];
+                    TURNOS = arr.map(v => String(v).trim()).filter(v => v);
+                    if (!TURNOS.length) TURNOS = TURNOS_DEFAULT.slice();
+                }
+            } catch (e) { TURNOS = TURNOS_DEFAULT.slice(); }
+        }
+        // Llena el <select> de filtro con "Todos" + los turnos del catálogo
+        function cargarTurnos() {
+            loadTurnosCatalogo();
+            const sel = document.getElementById('filtroTurno');
+            const actual = (sel && sel.value) || 'todos';
+            sel.innerHTML = '<option value="todos">Todos los turnos</option>' +
+                TURNOS.map(t => '<option value="' + t.replace(/"/g, '&quot;') + '">' + esc(t) + '</option>').join('');
+            const existe = actual === 'todos' || TURNOS.map(t => t.toUpperCase()).indexOf(actual.toUpperCase()) >= 0;
+            sel.value = existe ? actual : 'todos';
+        }
+
+        // ---- Utilidades ----
+        function esc(s) {
+            return String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+        }
+        function csvEscape(v) {
+            v = String(v == null ? '' : v);
+            if (/[",\n\r]/.test(v)) return '"' + v.replace(/"/g, '""') + '"';
+            return v;
+        }
+        function cellClass(f) {
+            if (f === 'nombre') return 'text-left';
+            if (f.indexOf('vac_') === 0) return 'vac-cell';
+            if (f === 'curp') return 'mono';
+            if (f === 'tipo_plaza') return 'wrap-cell';
+            if (f === 'categoria_corta') return 'wrap-cell';
+            return '';
+        }
+
+        // ---- Parser CSV (RFC 4180): comas, comillas, saltos dentro de comillas ----
+        function parseCSV(text) {
+            const rows = [];
+            let row = [], field = '', inQuotes = false;
+            for (let i = 0; i < text.length; i++) {
+                const c = text[i], n = text[i + 1];
+                if (inQuotes) {
+                    if (c === '"' && n === '"') { field += '"'; i++; }
+                    else if (c === '"') { inQuotes = false; }
+                    else { field += c; }
+                } else {
+                    if (c === '"') { inQuotes = true; }
+                    else if (c === ',') { row.push(field); field = ''; }
+                    else if (c === '\n') { row.push(field); rows.push(row); row = []; field = ''; }
+                    else if (c === '\r') { /* ignora */ }
+                    else { field += c; }
+                }
+            }
+            if (field.length || row.length) { row.push(field); rows.push(row); }
+            // descarta filas totalmente vacías
+            return rows.filter(r => r.length > 1 || (r.length === 1 && r[0].trim() !== ''));
+        }
+
+        function isHeaderRow(row) {
+            if (!row || !row.length) return false;
+            const c0 = String(row[0] || '').trim().toLowerCase();
+            const c2 = String(row[2] || '').trim().toLowerCase();
+            return c0 === 'plaza' || c0 === '#' || (c0.indexOf('plaza') >= 0 && c2.indexOf('nombre') >= 0);
+        }
+
+        // ---- Importar CSV ----
+        function importCSVFile(file) {
+            const reader = new FileReader();
+            reader.onload = e => {
+                try {
+                    const text = e.target.result;
+                    const rows = parseCSV(text);
+                    let startIdx = 0;
+                    if (rows.length && isHeaderRow(rows[0])) startIdx = 1;
+                    const data = [];
+                    for (let i = startIdx; i < rows.length; i++) {
+                        const row = rows[i];
+                        if (!row || row.every(c => String(c).trim() === '')) continue;
+                        const obj = {};
+                        FIELDS.forEach((f, j) => { obj[f] = String(row[j] != null ? row[j] : '').trim(); });
+                        obj.__num = data.length + 1;
+                        data.push(obj);
+                    }
+                    DATA = data;
+                    saveLocal();
+                    document.getElementById('searchInput').value = '';
+                    render();
+                    lucide.createIcons();
+                    alert('Se importaron ' + data.length + ' registros correctamente.');
+                } catch (err) {
+                    console.error(err);
+                    alert('No se pudo leer el CSV. Verifica que esté en UTF-8 y delimitado por comas.\n\nDetalle: ' + err.message);
+                }
+            };
+            reader.onerror = () => alert('Error al leer el archivo.');
+            reader.readAsText(file, 'utf-8');
+        }
+
+        // ---- Render de la tabla ----
+        function render() {
+            const q = (document.getElementById('searchInput').value || '').trim().toLowerCase();
+            const turno = (document.getElementById('filtroTurno') || {}).value || 'todos';
+            const porTurno = (turno === 'todos') ? DATA : DATA.filter(r => String(r.horario_turno || '').toUpperCase().indexOf(turno.toUpperCase()) >= 0);
+            const list = q ? porTurno.filter(r => FIELDS.some(f => String(r[f]).toLowerCase().indexOf(q) >= 0) || cortaEfectiva(r).toLowerCase().indexOf(q) >= 0) : porTurno;
+            const tbody = document.getElementById('db-tbody');
+            const empty = document.getElementById('empty-state');
+            const counter = document.getElementById('result-count');
+
+            if (list.length === 0) {
+                tbody.innerHTML = '';
+                empty.style.display = '';
+                if (DATA.length === 0) {
+                    counter.innerHTML = 'No hay registros. Importa un archivo CSV para empezar.';
+                } else {
+                    counter.innerHTML = 'Sin resultados para "<b>' + esc(document.getElementById('searchInput').value) + '</b>".';
+                }
+                return;
+            }
+            empty.style.display = 'none';
+
+            const html = list.map(r => {
+                const cells = FIELDS.map(f => '<td class="' + cellClass(f) + '">' + esc(f === 'categoria_corta' ? cortaEfectiva(r) : r[f]) + '</td>').join('');
+                return '<tr><td class="col-num">' + r.__num + '</td>' + cells + '</tr>';
+            }).join('');
+            tbody.innerHTML = html;
+
+            const total = DATA.length, shown = list.length;
+            counter.innerHTML = q
+                ? 'Mostrando <b>' + shown + '</b> de <b>' + total + '</b> registros.'
+                : '<b>' + total + '</b> registros en la base de datos.';
+        }
+
+        // ---- Descargas CSV (con BOM UTF-8 para Excel) ----
+        function downloadCSV(filename, rows) {
+            const csv = rows.map(r => r.map(csvEscape).join(',')).join('\r\n');
+            const blob = new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url; a.download = filename; document.body.appendChild(a); a.click();
+            document.body.removeChild(a); URL.revokeObjectURL(url);
+        }
+        function downloadTemplate() { downloadCSV('plantilla_base_de_datos.csv', [CSV_HEADER, CSV_SAMPLE]); }
+        function exportCSV() {
+            if (!DATA.length) { alert('No hay datos para exportar.'); return; }
+            const rows = [CSV_HEADER].concat(DATA.map(r => FIELDS.map(f => f === 'categoria_corta' ? cortaEfectiva(r) : r[f])));
+            downloadCSV('base_de_datos_personal.csv', rows);
+        }
+
+        // ---- Limpiar ----
+        function clearData() {
+            if (!DATA.length) { alert('La base de datos ya está vacía.'); return; }
+            if (!confirm('¿Eliminar los ' + DATA.length + ' registros de la base de datos?\nEsta acción no se puede deshacer.')) return;
+            DATA = []; saveLocal();
+            document.getElementById('searchInput').value = '';
+            render();
+        }
+
+        // ---- Persistencia local ----
+        function saveLocal() {
+            try { localStorage.setItem(STORAGE_KEY, JSON.stringify(DATA)); } catch (e) { console.warn('No se pudo guardar en localStorage', e); }
+        }
+        function loadLocal() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (raw) { DATA = JSON.parse(raw) || []; }
+            } catch (e) { DATA = []; }
+        }
+
+        // ============================================================
+        //  INICIALIZACIÓN
+        // ============================================================
+        document.addEventListener('DOMContentLoaded', () => {
+            // Menú lateral
+            fetch('menu.html').then(res => res.text()).then(html => {
+                document.getElementById('sidebar').innerHTML = html;
+                lucide.createIcons();
+                const link = document.getElementById('link-base-datos-xt') || document.getElementById('link-base-datos');
+                if (link) link.classList.add('active');
+            });
+
+            document.getElementById('toggle-menu').addEventListener('click', () => {
+                document.getElementById('sidebar').classList.toggle('open');
+            });
+
+            // Cargar datos guardados, mapeo de categorías cortas y catálogo de turnos
+            loadCortas();
+            cargarTurnos();
+            loadLocal();
+            render();
+            lucide.createIcons();
+
+            // Buscador: filtra al escribir
+            document.getElementById('searchInput').addEventListener('input', render);
+            document.getElementById('filtroTurno').addEventListener('change', render);
+
+            // Botones
+            const fileInput = document.getElementById('csvFile');
+            document.getElementById('btnImport').addEventListener('click', () => fileInput.click());
+            fileInput.addEventListener('change', e => {
+                if (e.target.files && e.target.files[0]) importCSVFile(e.target.files[0]);
+                e.target.value = ''; // permite reimportar el mismo archivo
+            });
+            document.getElementById('btnTemplate').addEventListener('click', downloadTemplate);
+            document.getElementById('lnkTemplate').addEventListener('click', downloadTemplate);
+            document.getElementById('btnExport').addEventListener('click', exportCSV);
+            document.getElementById('btnClear').addEventListener('click', clearData);
+
+            // Arrastrar y soltar CSV sobre la tarjeta de la tabla
+            const card = document.getElementById('tableCard');
+            ['dragenter','dragover'].forEach(ev => card.addEventListener(ev, e => { e.preventDefault(); card.classList.add('drag-active'); }));
+            ['dragleave','drop'].forEach(ev => card.addEventListener(ev, e => { e.preventDefault(); card.classList.remove('drag-active'); }));
+            card.addEventListener('drop', e => {
+                const f = e.dataTransfer.files && e.dataTransfer.files[0];
+                if (f) importCSVFile(f);
+            });
+        });
+    </script>
+</body>
+</html>

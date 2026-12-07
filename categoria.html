@@ -12,35 +12,25 @@
     <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
 
-    <!--
-        ============================================================
-        ARCHIVO PLACEHOLDER (marco de referencia)
-        ============================================================
-        Este archivo NO fue entregado por el usuario. Se incluye como
-        marcador para que el enlace del menú (menu.html -> Categoría)
-        no rompa la navegación del proyecto.
-
-        Reemplázalo por tu versión real de "categoria.html" cuando la
-        tengas. El esqueleto ya replica el estilo del resto de páginas.
-        ============================================================
-    -->
-
     <style>
         :root {
             --primary-blue: #112A49; --light-blue: #eef2ff; --bg-color: #f8fafc;
             --text-main: #1e293b; --text-muted: #64748b; --border-color: #e2e8f0;
-            --danger: #dc2626; --success: #10b981; --warning: #f59e0b;
+            --danger: #dc2626; --success: #10b981;
         }
         body { margin: 0; font-family: 'Inter', sans-serif; background-color: var(--bg-color); display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
+
         .header { display: flex; justify-content: space-between; align-items: center; padding: 10px 20px; background: white; border-bottom: 1px solid var(--border-color); z-index: 50; }
         .header-left { display: flex; align-items: center; gap: 15px; }
         .menu-btn { background: none; border: none; cursor: pointer; color: var(--text-main); }
         .header-title { margin: 0; font-size: 15px; font-weight: 700; color: var(--primary-blue); }
         .header-right { display: flex; align-items: center; gap: 12px; }
         .user-initial { width: 35px; height: 35px; border-radius: 50%; background-color: var(--primary-blue); color: white; display: flex; align-items: center; justify-content: center; font-weight: bold; }
+
         .main-layout { display: flex; flex: 1; overflow: hidden; }
         .sidebar { width: 260px; background: white; border-right: 1px solid var(--border-color); overflow-y: auto; transition: transform 0.3s ease; display: flex; flex-direction: column; }
         @media (max-width: 768px) { .sidebar { position: fixed; height: calc(100vh - 60px); transform: translateX(-100%); z-index: 40; } .sidebar.open { transform: translateX(0); } .header-title { display: none; } }
+
         .sidebar-nav { padding: 15px 10px; }
         .sidebar-section { margin-bottom: 15px; padding-bottom: 10px; border-bottom: 1px solid var(--border-color); }
         .sidebar-section:last-child { border-bottom: none; }
@@ -49,15 +39,62 @@
         .nav-item:hover { background-color: var(--bg-color); }
         .nav-item.active { background-color: var(--light-blue); color: var(--primary-blue); font-weight: 700; border-left: 4px solid var(--primary-blue); }
         .nav-item.active i { color: var(--primary-blue); }
+
         .content { flex: 1; padding: 20px; overflow-y: auto; -webkit-overflow-scrolling: touch; }
-        .container { max-width: 1050px; margin: 0 auto; padding-bottom: 50px; }
+        .container { max-width: 820px; margin: 0 auto; padding-bottom: 100px; }
         .page-header { margin-bottom: 30px; border-bottom: 2px solid var(--border-color); padding-bottom: 15px; }
         .page-header h1 { font-size: 24px; color: var(--primary-blue); margin: 0 0 5px 0; font-weight: 800; }
         .page-header p { color: var(--text-muted); margin: 0; font-size: 14px; }
+
+        .form-card { background: white; border-radius: 16px; padding: 25px; box-shadow: 0 4px 10px rgba(0,0,0,0.04); border: 1px solid var(--border-color); margin-bottom: 25px; }
+        .section-title { display: flex; align-items: center; gap: 10px; font-size: 18px; font-weight: 700; color: var(--primary-blue); margin: 0 0 20px 0; padding-bottom: 12px; border-bottom: 1px solid var(--bg-color); }
+
+        /* Tabla (mismo estilo que Días Festivos) */
+        .table-responsive { width: 100%; overflow-x: auto; border-radius: 10px; border: 1px solid var(--border-color); background: white; }
+        .data-table { width: 100%; border-collapse: collapse; min-width: auto; }
+        .data-table th { background-color: var(--light-blue); color: var(--primary-blue); font-size: 12px; font-weight: 800; text-transform: uppercase; padding: 12px 10px; text-align: center; border-bottom: 2px solid var(--border-color); }
+        .data-table td { padding: 8px 10px; border-bottom: 1px solid var(--border-color); font-size: 14px; color: var(--text-main); text-align: center; }
+        .data-table tbody tr:last-child td { border-bottom: none; }
+        .data-table .row-num { font-weight: 800; color: var(--primary-blue); width: 60px; }
+        .data-table .cat-cell { text-align: left; font-weight: 600; word-break: break-word; }
+
+        .form-input-table { width: 100%; padding: 8px 10px; background-color: var(--bg-color); border: 1px solid transparent; border-radius: 8px; font-size: 14px; color: var(--text-main); box-sizing: border-box; outline: none; transition: all 0.2s; font-family: inherit; text-align: center; }
+        .form-input-table:focus { background-color: white; border-color: var(--primary-blue); box-shadow: 0 0 0 3px rgba(38,63,164,0.1); }
+        .form-input-table:disabled { background-color: #f1f5f9; color: var(--text-muted); cursor: not-allowed; opacity: 0.8; }
+
+        .table-meta { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 15px; }
+        .result-count { font-size: 13px; color: var(--text-muted); font-weight: 600; }
+        .result-count b { color: var(--text-main); }
+        .btn-mini { display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px; border-radius: 8px; font-weight: 700; font-size: 12.5px; cursor: pointer; border: 1px solid var(--border-color); background: white; color: var(--text-main); font-family: inherit; transition: 0.2s; }
+        .btn-mini:hover { background: var(--bg-color); }
+        .btn-mini svg, .btn-mini i { width: 14px; height: 14px; }
+
         .placeholder-card { background: white; border-radius: 16px; padding: 40px; box-shadow: 0 4px 10px rgba(0,0,0,0.04); border: 1px solid var(--border-color); text-align: center; }
-        .placeholder-card .icon { font-size: 48px; color: var(--warning); margin-bottom: 15px; }
-        .placeholder-card h2 { color: var(--primary-blue); margin: 0 0 10px 0; }
-        .placeholder-card p { color: var(--text-muted); margin: 0; line-height: 1.6; }
+        .placeholder-card h2 { color: var(--primary-blue); margin: 0 0 10px 0; font-size: 18px; }
+        .placeholder-card p { color: var(--text-muted); margin: 0; line-height: 1.6; font-size: 14px; }
+        .placeholder-card .icon { color: var(--warning); margin-bottom: 15px; }
+        .placeholder-card .icon i, .placeholder-card .icon svg { width: 48px; height: 48px; }
+
+        .help-line { font-size: 12px; color: var(--text-muted); margin-top: 12px; }
+
+        /* BOTÓN FLOTANTE (igual que Días Festivos) */
+        .btn-flotante {
+            position: fixed; bottom: 30px; right: 30px;
+            padding: 12px 20px; font-size: 16px; font-weight: bold;
+            color: white; border: none; border-radius: 8px;
+            cursor: pointer; display: flex; align-items: center; gap: 8px;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.3); z-index: 1000;
+            transition: all 0.3s; font-family: 'Inter', sans-serif;
+        }
+        .btn-flotante.edit-mode { background-color: var(--danger); }
+        .btn-flotante.save-mode { background-color: var(--success); }
+        .btn-flotante svg { width: 18px; height: 18px; fill: white; }
+
+        /* MODAL */
+        .modal-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.6); z-index: 9999; align-items: center; justify-content: center; padding: 20px; box-sizing: border-box; }
+        .modal-small { background: white; padding: 25px; border-radius: 16px; width: 100%; max-width: 350px; text-align: center; box-shadow: 0 10px 25px rgba(0,0,0,0.2); }
+        .modal-small p { font-size: 15px; color: var(--text-main); margin-bottom: 20px; font-weight: 600; line-height: 1.5; }
+        .btn-modal { width: 100%; padding: 12px; border-radius: 8px; font-weight: bold; border: none; cursor: pointer; transition: 0.2s; font-family: 'Inter', sans-serif; font-size: 15px; }
     </style>
 </head>
 <body>
@@ -80,25 +117,56 @@
         <main class="content">
             <div class="container">
                 <div class="page-header">
-                    <h1>Categoría</h1>
-                    <p>Catálogo de categorías de personal de enfermería.</p>
+                    <h1>Control de Categorías</h1>
+                    <p>Se toman las categorías únicas de la Base de Datos de Personal; escribe su nombre corto y se reflejará automáticamente en la tabla de personal.</p>
                 </div>
 
-                <div class="placeholder-card">
-                    <div class="icon"><i data-lucide="alert-triangle"></i></div>
-                    <h2>Página pendiente</h2>
-                    <p>
-                        Esta página (<strong>categoria.html</strong>) es un marcador de referencia.<br>
-                        No fue entregada entre los archivos del proyecto. Sustitúyela por tu versión real
-                        cuando la tengas; el esqueleto (header, menú lateral y conexión Firebase) ya está listo.
-                    </p>
+                <div class="form-card">
+                    <h3 class="section-title"><i data-lucide="tag"></i> Categorías de Personal</h3>
+                    <div class="table-meta">
+                        <div class="result-count" id="cat-count">Sin categorías.</div>
+                        <button class="btn-mini" id="btnActualizar"><i data-lucide="refresh-cw"></i> Actualizar lista</button>
+                    </div>
+                    <div id="cat-table-wrap" style="display:none;">
+                        <div class="table-responsive">
+                            <table class="data-table">
+                                <thead>
+                                    <tr>
+                                        <th>N°</th>
+                                        <th>CATEGORÍA</th>
+                                        <th>CATEGORÍA CORTA</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="cat-tbody"></tbody>
+                            </table>
+                        </div>
+                        <p class="help-line">Escribe en la columna CATEGORÍA CORTA el nombre abreviado (por ejemplo, ENFERMERA ESPECIALISTA &rarr; ENF. ESP.) y pulsa Guardar.</p>
+                    </div>
+                    <div id="cat-empty" class="placeholder-card">
+                        <div class="icon"><i data-lucide="database"></i></div>
+                        <h2>Sin categorías todavía</h2>
+                        <p>Importa primero un CSV en <strong>Base de Datos</strong>.<br>Las categorías que aparezcan ahí se listarán aquí automáticamente.</p>
+                    </div>
                 </div>
             </div>
         </main>
     </div>
 
+    <button id="btnEditar" class="btn-flotante edit-mode">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path d="M12.146.146a.5.5 0 0 1 .708 0l3 3a.5.5 0 0 1 0 .708l-10 10a.5.5 0 0 1-.168.11l-5 2a.5.5 0 0 1-.65-.65l2-5a.5.5 0 0 1 .11-.168l10-10zM11.207 2.5 13.5 4.793 14.793 3.5 12.5 1.207 11.207 2.5zm1.586 3L10.5 3.207 3 10.707V11h.5a.5.5 0 0 1 .5.5v.5h.5a.5.5 0 0 1 .5.5v.5h.293l7.5-7.5z"/></svg>
+        Editar
+    </button>
+
+    <div id="modal-success" class="modal-overlay">
+        <div class="modal-small">
+            <i data-lucide="check-circle" style="color: var(--success); width: 48px; height: 48px; margin-bottom: 15px;"></i>
+            <p>Cambios guardados correctamente.</p>
+            <button class="btn-modal" style="background:var(--success); color:white;" onclick="document.getElementById('modal-success').style.display='none'">Aceptar</button>
+        </div>
+    </div>
+
     <script>
-        // Configuración de Firebase (mismo proyecto que el resto de páginas de datos)
+        // Configuración de Firebase (mismo proyecto que el resto de la app)
         const firebaseConfig = {
           apiKey: "AIzaSyBlrkgm8k0veEjLaQeiAUHMiU6TPln9HKs",
           authDomain: "enfermeria-7e72e.firebaseapp.com",
@@ -114,6 +182,92 @@
         const nombreUsuario = localStorage.getItem('nombre') || 'Trabajador';
         document.getElementById('user-initial').innerText = nombreUsuario.charAt(0).toUpperCase();
 
+        // ============================================================
+        //  CATEGORÍAS ÚNICAS DE LA BASE DE DATOS DE PERSONAL
+        //  La base de datos se guarda en localStorage 'baseDatosPersonal'
+        //  (ver base_de_datos.html). El mapeo categoría -> categoría
+        //  corta se guarda en 'categoriasCortas' y también en Firebase
+        //  (configuracion/categorias) como respaldo.
+        // ============================================================
+        const DB_KEY = 'baseDatosPersonal';
+        const CORTAS_KEY = 'categoriasCortas';
+
+        let CATEGORIAS = [];   // lista única de categorías (orden de aparición)
+        let CORTAS = {};       // mapeo { categoria: corta }
+        let isEditing = false;
+
+        // Botón flotante y estados (a nivel global para que los listeners de
+        // buildTable puedan usar marcarPendiente)
+        const btnEditar = document.getElementById('btnEditar');
+        const editIcon = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path d="M12.146.146a.5.5 0 0 1 .708 0l3 3a.5.5 0 0 1 0 .708l-10 10a.5.5 0 0 1-.168.11l-5 2a.5.5 0 0 1-.65-.65l2-5a.5.5 0 0 1 .11-.168l10-10zM11.207 2.5 13.5 4.793 14.793 3.5 12.5 1.207 11.207 2.5zm1.586 3L10.5 3.207 3 10.707V11h.5a.5.5 0 0 1 .5.5v.5h.5a.5.5 0 0 1 .5.5v.5h.293l7.5-7.5z"/></svg> Editar';
+        const saveIcon = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path d="M11 1H2a1 1 0 0 0-1 1v12a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V4l-3-3zm-5.5 1A1.5 1.5 0 0 1 7 3.5v2A1.5 1.5 0 0 1 5.5 7h-2A1.5 1.5 0 0 1 2 5.5v-2A1.5 1.5 0 0 1 3.5 2h2zM3 8h10v5H3V8z"/></svg> Guardar';
+        function marcarPendiente() {
+            if (isEditing) {
+                btnEditar.classList.remove('edit-mode');
+                btnEditar.classList.add('save-mode');
+                btnEditar.innerHTML = saveIcon;
+            }
+        }
+
+        function esc(s) {
+            return String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+        }
+        function loadDB() {
+            try { return JSON.parse(localStorage.getItem(DB_KEY)) || []; } catch (e) { return []; }
+        }
+        function loadCortas() {
+            try {
+                const raw = localStorage.getItem(CORTAS_KEY);
+                if (raw) { CORTAS = JSON.parse(raw) || {}; }
+            } catch (e) { CORTAS = {}; }
+        }
+        function saveCortas() {
+            try { localStorage.setItem(CORTAS_KEY, JSON.stringify(CORTAS)); } catch (e) { console.warn('No se pudo guardar en localStorage', e); }
+        }
+
+        // Categorías únicas en orden de primera aparición
+        function categoriasUnicas() {
+            const vistas = {}, lista = [];
+            loadDB().forEach(r => {
+                const c = String(r.categoria || '').trim();
+                if (c && !vistas[c]) { vistas[c] = true; lista.push(c); }
+            });
+            return lista;
+        }
+
+        // Construir la tabla (conserva lo escrito si ya había valores)
+        function buildTable(cats, valores) {
+            CATEGORIAS = cats;
+            const tbody = document.getElementById('cat-tbody');
+            tbody.innerHTML = cats.map((c, i) => {
+                const val = valores && valores[c] != null ? valores[c] : '';
+                return '<tr>'
+                    + '<td class="row-num">' + (i + 1) + '</td>'
+                    + '<td class="cat-cell">' + esc(c) + '</td>'
+                    + '<td><input type="text" class="form-input-table corta-input" data-cat="' + esc(c) + '" value="' + esc(val) + '" placeholder="Abreviatura" ' + (isEditing ? '' : 'disabled') + '></td>'
+                    + '</tr>';
+            }).join('');
+            document.querySelectorAll('.corta-input').forEach(inp => {
+                inp.disabled = !isEditing;
+                inp.addEventListener('input', () => marcarPendiente());
+            });
+            const count = document.getElementById('cat-count');
+            const vacio = cats.length === 0;
+            count.innerHTML = vacio ? 'Sin categorías.' : '<b>' + cats.length + '</b> categorías únicas en la base de datos.';
+            document.getElementById('cat-table-wrap').style.display = vacio ? 'none' : '';
+            document.getElementById('cat-empty').style.display = vacio ? '' : 'none';
+        }
+
+        // Recolectar el mapeo escrito por el usuario (solo valores no vacíos)
+        function recolectar() {
+            const mapa = {};
+            document.querySelectorAll('.corta-input').forEach(inp => {
+                const v = String(inp.value || '').trim();
+                if (v) { mapa[inp.dataset.cat] = v; }
+            });
+            return mapa;
+        }
+
         document.addEventListener('DOMContentLoaded', () => {
             fetch('menu.html').then(res => res.text()).then(html => {
                 document.getElementById('sidebar').innerHTML = html;
@@ -121,8 +275,64 @@
                 const link = document.getElementById('link-categoria');
                 if (link) link.classList.add('active');
             });
+
             document.getElementById('toggle-menu').addEventListener('click', () => {
                 document.getElementById('sidebar').classList.toggle('open');
+            });
+
+            const btnActualizar = document.getElementById('btnActualizar');
+
+            // Cargar categorías de la base de datos local + mapeo guardado
+            loadCortas();
+            buildTable(categoriasUnicas(), CORTAS);
+
+            // Respaldo en Firebase: si existe, manda sobre lo local
+            db.collection('configuracion').doc('categorias').get().then(doc => {
+                if (doc.exists && doc.data() && doc.data().mapa) {
+                    CORTAS = doc.data().mapa || {};
+                    saveCortas();
+                    buildTable(CATEGORIAS, CORTAS);
+                }
+            }).catch(error => {
+                console.error('Error al cargar categorías de Firebase: ', error);
+            });
+
+            // Actualizar la lista desde la Base de Datos sin perder lo escrito
+            btnActualizar.addEventListener('click', () => {
+                const actuales = isEditing ? recolectar() : CORTAS;
+                CATEGORIAS = categoriasUnicas();
+                buildTable(CATEGORIAS, actuales);
+            });
+
+            // Editar / Guardar (igual que Días Festivos)
+            btnEditar.addEventListener('click', function() {
+                if (!isEditing) {
+                    if (!CATEGORIAS.length) { alert('No hay categorías: importa primero la Base de Datos de personal.'); return; }
+                    isEditing = true;
+                    document.querySelectorAll('.corta-input').forEach(input => input.disabled = false);
+                    btnEditar.classList.remove('edit-mode');
+                    btnEditar.classList.add('save-mode');
+                    btnEditar.innerHTML = saveIcon;
+                } else {
+                    isEditing = false;
+                    document.querySelectorAll('.corta-input').forEach(input => input.disabled = true);
+
+                    // Guardar el mapeo: localStorage (lo lee base_de_datos.html) + Firebase
+                    CORTAS = recolectar();
+                    saveCortas();
+                    db.collection('configuracion').doc('categorias').set({ mapa: CORTAS })
+                        .then(() => {
+                            document.getElementById('modal-success').style.display = 'flex';
+                            lucide.createIcons();
+                        }).catch(error => {
+                            console.error('Error guardando en Firebase: ', error);
+                            alert('Se guardó localmente, pero no se pudo respaldar en Firebase.');
+                        });
+
+                    btnEditar.classList.remove('save-mode');
+                    btnEditar.classList.add('edit-mode');
+                    btnEditar.innerHTML = editIcon;
+                }
             });
         });
     </script>

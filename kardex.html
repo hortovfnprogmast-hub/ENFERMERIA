@@ -11,6 +11,8 @@
     <!-- LIBRERÍAS DE FIREBASE -->
     <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
+    <!-- Conexión de catálogos: turno, descansos (por turno) y servicios -->
+    <script src="catalogos.js"></script>
 
     <style>
         :root {
@@ -362,8 +364,19 @@
                 if(linkKardex) linkKardex.classList.add('active');
             });
 
-            document.getElementById('toggle-menu').addEventListener('click', () => { 
-                document.getElementById('sidebar').classList.toggle('open'); 
+            // Conexión de catálogos: Turno (con JA) desde turno.html, Descansos
+            // según el turno elegido (pareados / individuales / LUN-VIER) y
+            // Servicios como listas desplegables sobre los inputs.
+            const _turnoSel = document.getElementById('turno');
+            if (_turnoSel) {
+                Catalogos.poblarSelect(_turnoSel, Catalogos.turnos(), { vacio: null });
+            }
+            Catalogos.enlazarTurnoDescansos('turno', 'descansos');
+            Catalogos.poblarDatalist(document.getElementById('servicio1'), Catalogos.servicios());
+            Catalogos.poblarDatalist(document.getElementById('servicio2'), Catalogos.servicios());
+
+            document.getElementById('toggle-menu').addEventListener('click', () => {
+                document.getElementById('sidebar').classList.toggle('open');
             });
 
             document.getElementById('capturaForm').addEventListener('submit', function(e) {

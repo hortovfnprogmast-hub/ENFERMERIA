@@ -60,6 +60,11 @@
         .search-input:focus { background-color: white; border-color: var(--primary-blue); box-shadow: 0 0 0 3px rgba(38,63,164,0.1); }
 
         .btn-group { display: flex; flex-wrap: wrap; gap: 8px; }
+
+        /* Filtro por turno (pestaña entre la barra de búsqueda y los botones) */
+        .turno-select { flex: 0 0 auto; min-width: 150px; padding: 11px 12px; background-color: var(--bg-color); border: 1px solid var(--border-color); border-radius: 10px; font-size: 13px; font-weight: 700; color: var(--primary-blue); font-family: inherit; outline: none; cursor: pointer; box-sizing: border-box; transition: all 0.2s; }
+        .turno-select:focus { background-color: white; border-color: var(--primary-blue); box-shadow: 0 0 0 3px rgba(38,63,164,0.1); }
+        .turno-select option { font-weight: 600; color: var(--text-main); }
         /* Los cuatro botones del mismo ancho que el botón Importar CSV */
         .btn { display: inline-flex; align-items: center; justify-content: center; min-width: 132px; gap: 6px; padding: 10px 12px; border-radius: 10px; font-weight: 700; font-size: 12.5px; cursor: pointer; border: 1px solid transparent; font-family: inherit; transition: 0.2s; white-space: nowrap; }
         .btn i, .btn svg { width: 15px; height: 15px; }
@@ -148,6 +153,10 @@
                         <i data-lucide="search"></i>
                         <input type="text" id="searchInput" class="search-input" placeholder="Buscar por cualquier encabezado: nombre, matrícula, categoría, CURP, servicio...">
                     </div>
+                    <!-- Filtro automático por turno: matutino, vespertino, nocturno o JA -->
+                    <select id="filtroTurno" class="turno-select" title="Filtrar por turno">
+                        <option value="todos">Todos los turnos</option>
+                    </select>
                     <div class="btn-group">
                         <button class="btn btn-primary" id="btnImport"><i data-lucide="upload"></i> Importar CSV</button>
                         <button class="btn btn-outline" id="btnTemplate"><i data-lucide="file-down"></i> Plantilla</button>
@@ -306,6 +315,33 @@
             return String(r.categoria_corta || '');
         }
 
+        // ---- Catálogo de turnos (lo edita la página turno.html) ----
+        // Filtro automático por turno: al elegir matutino, vespertino,
+        // nocturno o JA, solo se ven las filas cuyo HORARIO TURNO coincide.
+        const TURNOS_KEY = 'turnosHospital';
+        const TURNOS_DEFAULT = ['MATUTINO', 'VESPERTINO', 'NOCTURNO', 'JA'];
+        let TURNOS = TURNOS_DEFAULT.slice();
+        function loadTurnosCatalogo() {
+            try {
+                const raw = localStorage.getItem(TURNOS_KEY);
+                if (raw) {
+                    const arr = JSON.parse(raw) || [];
+                    TURNOS = arr.map(v => String(v).trim()).filter(v => v);
+                    if (!TURNOS.length) TURNOS = TURNOS_DEFAULT.slice();
+                }
+            } catch (e) { TURNOS = TURNOS_DEFAULT.slice(); }
+        }
+        // Llena el <select> de filtro con "Todos" + los turnos del catálogo
+        function cargarTurnos() {
+            loadTurnosCatalogo();
+            const sel = document.getElementById('filtroTurno');
+            const actual = (sel && sel.value) || 'todos';
+            sel.innerHTML = '<option value="todos">Todos los turnos</option>' +
+                TURNOS.map(t => '<option value="' + t.replace(/"/g, '&quot;') + '">' + esc(t) + '</option>').join('');
+            const existe = actual === 'todos' || TURNOS.map(t => t.toUpperCase()).indexOf(actual.toUpperCase()) >= 0;
+            sel.value = existe ? actual : 'todos';
+        }
+
         // ---- Utilidades ----
         function esc(s) {
             return String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -390,7 +426,9 @@
         // ---- Render de la tabla ----
         function render() {
             const q = (document.getElementById('searchInput').value || '').trim().toLowerCase();
-            const list = q ? DATA.filter(r => FIELDS.some(f => String(r[f]).toLowerCase().indexOf(q) >= 0) || cortaEfectiva(r).toLowerCase().indexOf(q) >= 0) : DATA;
+            const turno = (document.getElementById('filtroTurno') || {}).value || 'todos';
+            const porTurno = (turno === 'todos') ? DATA : DATA.filter(r => String(r.horario_turno || '').toUpperCase().indexOf(turno.toUpperCase()) >= 0);
+            const list = q ? porTurno.filter(r => FIELDS.some(f => String(r[f]).toLowerCase().indexOf(q) >= 0) || cortaEfectiva(r).toLowerCase().indexOf(q) >= 0) : porTurno;
             const tbody = document.getElementById('db-tbody');
             const empty = document.getElementById('empty-state');
             const counter = document.getElementById('result-count');
@@ -471,14 +509,16 @@
                 document.getElementById('sidebar').classList.toggle('open');
             });
 
-            // Cargar datos guardados y mapeo de categorías cortas
+            // Cargar datos guardados, mapeo de categorías cortas y catálogo de turnos
             loadCortas();
+            cargarTurnos();
             loadLocal();
             render();
             lucide.createIcons();
 
             // Buscador: filtra al escribir
             document.getElementById('searchInput').addEventListener('input', render);
+            document.getElementById('filtroTurno').addEventListener('change', render);
 
             // Botones
             const fileInput = document.getElementById('csvFile');

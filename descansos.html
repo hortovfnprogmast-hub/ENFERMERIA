@@ -167,11 +167,11 @@
         const DESCANSOS_KEY = 'descansosHospital';
         const TOTAL = 16;
         const SIN_ASIGNAR = 'Sin asignar';
-        // Las 14 que ya están determinadas en el kárdex + 2 vacías
+        // Las 14 que ya están determinadas en el kárdex + LUN-VIER (para JA) + 1 vacía
         const DEFAULTS = [
             'LUN-MAR','MAR-MIE','MIE-JUE','JUE-VIE','VIE-SAB','SAB-DOM','DOM-LUN',
             'LUNES','MARTES','MIERCOLES','JUEVES','VIERNES','SABADO','DOMINGO',
-            '',''
+            'LUN-VIER',''
         ];
 
         let DESCANSOS = DEFAULTS.slice();

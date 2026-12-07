@@ -120,7 +120,7 @@
                             <tbody id="turno-tbody"></tbody>
                         </table>
                     </div>
-                    <p class="help-line">Los turnos vienen prefijados (MATUTINO, VESPERTINO, NOCTURNO); puedes renombrarlos si tu hospital usa otros nombres. Guarda con el botón flotante.</p>
+                    <p class="help-line">Los turnos vienen prefijados (MATUTINO, VESPERTINO, NOCTURNO y JA = jornada acumulada); puedes renombrarlos si tu hospital usa otros nombres. Guarda con el botón flotante.</p>
                 </div>
             </div>
         </main>
@@ -162,9 +162,9 @@
         //  Firebase (configuracion/turnos) como respaldo.
         // ============================================================
         const TURNOS_KEY = 'turnosHospital';
-        const TOTAL = 3;
+        const TOTAL = 4;
         const SIN_ASIGNAR = 'Sin asignar';
-        const DEFAULTS = ['MATUTINO', 'VESPERTINO', 'NOCTURNO'];
+        const DEFAULTS = ['MATUTINO', 'VESPERTINO', 'NOCTURNO', 'JA'];
 
         let TURNOS = DEFAULTS.slice();
         let isEditing = false;

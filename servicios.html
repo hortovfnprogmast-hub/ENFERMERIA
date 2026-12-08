@@ -116,6 +116,8 @@
         .cell-inp { width: 100%; border: none; background: transparent; text-align: center; font-size: 10px; font-family: inherit; color: #111; padding: 0 1px; outline: none; }
         .cell-inp:focus { background: #fffacd; }
         .cell-inp.err { color: var(--danger); font-weight: 700; }
+        .cell-inp.inp-nombre { text-align: left; padding-left: 4px; }
+        .cell-inp.inp-nombre::placeholder { color: #aaa; font-style: italic; }
         .cell-sel { width: 100%; border: none; background: transparent; text-align: center; font-size: 9px; font-family: inherit; color: #111; padding: 0; outline: none; cursor: pointer; }
         .cat-select-bar { width: auto; min-width: 220px; border: 1px solid #94a3b8; background: #fff; font-size: 11px; font-weight: 600; color: var(--primary-blue); padding: 3px 8px; border-radius: 6px; }
         .cat-head-bar { display: flex; align-items: center; gap: 10px; margin-bottom: 4px; flex-wrap: wrap; }
@@ -178,7 +180,7 @@
                         <button class="btn btn-success btn-sm" id="btnGuardar"><i data-lucide="save"></i> Guardar</button>
                         <button class="btn btn-warning btn-sm" id="btnDescargar"><i data-lucide="download"></i> Descargar</button>
                     </div>
-                    <p class="help-line" id="ayudaCategorias" style="margin-top:0; margin-bottom:10px;">Pulsa "Agregar categoría" para crear una tabla (máximo 5). En cada fila captura la <b>matrícula</b> o el <b>número de plaza</b> y pulsa Tab (o Enter): los demás datos se llenan desde la base de datos.</p>
+                    <p class="help-line" id="ayudaCategorias" style="margin-top:0; margin-bottom:10px;">Pulsa "Agregar categoría" para crear una tabla (máximo 5). En cada fila captura la <b>plaza</b>, la <b>matrícula</b> o el <b>nombre</b> (elige de la lista desplegable) y pulsa Tab: la antigüedad, las vacaciones, el descanso y los días de la semana se llenan solos desde la base de datos.</p>
 
                     <div class="formato-scroll">
                         <div class="plantilla-page">
@@ -273,21 +275,37 @@
             const c = map[s];
             return c !== undefined ? [c] : [];
         }
-        function buscarV(valor) {
+        function buscarVPorCampo(campo, valor) {
             const v = String(valor || '').trim().toUpperCase();
             if (!v) return null;
             const base = basePersonal();
-            let w = base.find(function (r) { return String(r.matricula || '').toUpperCase() === v; });
-            if (!w) w = base.find(function (r) { return String(r.plaza || '').toUpperCase() === v; });
+            const w = base.find(function (r) { return String(r[campo] || '').toUpperCase() === v; });
             if (!w) return null;
             const a = antiguedad(w.fecha_ingreso);
+            const vac = [w.vac_r1, w.vac_m1, w.vac_r2, w.vac_m2, w.vac_r3, w.vac_m3].map(function (x) {
+                const s = String(x == null ? '' : x).trim(); return s === '' ? '-' : s;
+            });
             return {
                 plaza: String(w.plaza || ''), tipo_plaza: String(w.tipo_plaza || '').toUpperCase(),
                 matricula: String(w.matricula || ''), nombre: String(w.nombre || '').toUpperCase(),
                 anos: a.anos, qnas: a.qnas, dias: a.dias,
                 descanso: String(w.descansos || '').toUpperCase(),
-                vac: ['','','','','',''], sustituto: ''
+                vac: vac, sustituto: ''
             };
+        }
+
+        // Datalists para autocompletar plaza / matrícula / nombre desde la base de datos
+        function buildDatalists() {
+            const base = basePersonal();
+            const dl = function (id, arr) {
+                const uniq = {}; arr.forEach(function (v) { if (v) uniq[v] = true; });
+                return '<datalist id="' + id + '">' + Object.keys(uniq).sort().map(function (v) {
+                    return '<option value="' + esc(v) + '"></option>';
+                }).join('') + '</datalist>';
+            };
+            return dl('dl-plaza', base.map(function (r) { return String(r.plaza || '').trim(); }))
+                + dl('dl-matricula', base.map(function (r) { return String(r.matricula || '').trim(); }))
+                + dl('dl-nombre', base.map(function (r) { return String(r.nombre || '').trim(); }));
         }
 
         // ----- Persistencia -----
@@ -349,10 +367,7 @@
                 + '<div class="personal-box" id="personalBox">'
                   + '<div class="box-title">DEPARTAMENTO: ENFERMERIA</div>'
                   + '<div class="box-subtitle">PERSONAL ASIGNADO</div>'
-                  + '<div class="personal-row"><span>ENF. JEFE DE PISO:</span><span class="cnt" id="cnt-jefe">0</span></div>'
-                  + '<div class="personal-row"><span>ENF. ESPECIALISTA:</span><span class="cnt" id="cnt-esp">0</span></div>'
-                  + '<div class="personal-row"><span>ENF. GENERAL:</span><span class="cnt" id="cnt-gral">0</span></div>'
-                  + '<div class="personal-row"><span>AUX. DE ENF. GRAL.:</span><span class="cnt" id="cnt-aux">0</span></div>'
+                  + '<div id="personalRows"></div>'
                   + '<div class="personal-footer"><span>T. VESPERTINO</span><span><span style="color:#7a1c24; font-size:9.5px;">AÑO</span> '
                   + '<input class="anio-num" id="anioInput" value="' + esc(workingHoja.anio || new Date().getFullYear()) + '"></span></div>'
                 + '</div>'
@@ -376,6 +391,8 @@
                 + '<div class="firma-bloque"><div class="nombre">LIC. LETICIA OLIVERA LOPEZ</div><div class="cargo">SUBJEFE DE ENFERMERÍA</div></div>'
                 + '</div>';
             html += '<div style="margin-top:6px;"><div class="direccion-wrap"><div class="direccion-texto">AV. FORTUNA 101 MAGDALENA DE LAS SALINAS, GUSTAVO A .MADERO, CDMX. CP. 07760 &nbsp; Tel: (55) 57473500 EXT 25535 25536</div><div class="guinda-line"></div></div></div>';
+
+            html += buildDatalists();
 
             document.getElementById('formatoContent').innerHTML = html;
             actualizarResumen();
@@ -408,32 +425,24 @@
 
         function renderFila(catIdx, wIdx, w) {
             const vacio = !w;
-            w = w || { plaza:'', tipo_plaza:'', matricula:'', nombre:'', anos:'', qnas:'', dias:'', vac:['','','','','',''], descanso:'', sustituto:'' };
+            w = w || { plaza:'', tipo_plaza:'', matricula:'', nombre:'', anos:'', qnas:'', dias:'', vac:['-','-','-','-','-','-'], descanso:'', sustituto:'' };
             const restCols = descansoACols(w.descanso);
             let diasHtml = '';
             for (var c = 0; c < 7; c++) {
                 if (restCols.indexOf(c) >= 0) diasHtml += '<td class="desc-verde">' + DIAS_LETRAS[c] + '</td>';
                 else diasHtml += '<td>' + (vacio ? '' : '1') + '</td>';
             }
-            const vacInputs = w.vac.map(function (v, i) {
-                return '<td><input class="cell-inp inp-vac" data-cat="' + catIdx + '" data-w="' + wIdx + '" data-v="' + i + '" value="' + esc(v) + '" maxlength="3"></td>';
-            }).join('');
-            const descOpts = ['<option value="">—</option>'].concat(
-                Catalogos.descansos().map(function (d) {
-                    if (!d) return '';
-                    return '<option value="' + esc(d) + '"' + (String(d).toUpperCase() === String(w.descanso).toUpperCase() ? ' selected' : '') + '>' + esc(d) + '</option>';
-                })
-            ).join('');
+            const vacCells = w.vac.map(function (v) { return '<td>' + esc(v) + '</td>'; }).join('');
 
             return '<tr class="fila-trab" data-cat="' + catIdx + '" data-w="' + wIdx + '">'
                 + '<td class="bold-num">' + (vacio ? '' : (wIdx + 1)) + '</td>'
-                + '<td><input class="cell-inp inp-plaza" data-cat="' + catIdx + '" data-w="' + wIdx + '" value="' + esc(w.plaza) + '" placeholder="—" maxlength="12"></td>'
+                + '<td><input class="cell-inp inp-plaza" list="dl-plaza" data-cat="' + catIdx + '" data-w="' + wIdx + '" value="' + esc(w.plaza) + '" placeholder="plaza" maxlength="12"></td>'
                 + '<td>' + esc(w.tipo_plaza) + '</td>'
-                + '<td><input class="cell-inp inp-matricula" data-cat="' + catIdx + '" data-w="' + wIdx + '" value="' + esc(w.matricula) + '" placeholder="mat/plaza" maxlength="12"></td>'
-                + '<td class="text-left">' + esc(w.nombre) + '</td>'
+                + '<td><input class="cell-inp inp-matricula" list="dl-matricula" data-cat="' + catIdx + '" data-w="' + wIdx + '" value="' + esc(w.matricula) + '" placeholder="matrícula" maxlength="12"></td>'
+                + '<td class="text-left"><input class="cell-inp inp-nombre" list="dl-nombre" data-cat="' + catIdx + '" data-w="' + wIdx + '" value="' + esc(w.nombre) + '" placeholder="nombre"></td>'
                 + '<td>' + esc(w.anos) + '</td><td>' + esc(w.qnas) + '</td><td>' + esc(w.dias) + '</td>'
-                + vacInputs
-                + '<td><select class="cell-sel sel-descanso" data-cat="' + catIdx + '" data-w="' + wIdx + '">' + descOpts + '</select></td>'
+                + vacCells
+                + '<td>' + esc(w.descanso) + '</td>'
                 + diasHtml
                 + '<td><input class="cell-inp inp-sustituto" data-cat="' + catIdx + '" data-w="' + wIdx + '" value="' + esc(w.sustituto) + '" maxlength="20"></td>'
                 + '</tr>';
@@ -451,25 +460,18 @@
             return '<tr class="total-row"><td colspan="14"></td><td class="total-descansos-label">TOTAL</td>' + boxes + '<td></td></tr>';
         }
 
-        // ===== Resumen (personal-box) =====
-        function clasificarCat(nombre) {
-            const s = String(nombre || '').toUpperCase();
-            if (s.indexOf('JEFE') >= 0) return 'jefe';
-            if (s.indexOf('ESPECIALISTA') >= 0) return 'esp';
-            if (s.indexOf('AUX') >= 0) return 'aux';
-            if (s.indexOf('GENERAL') >= 0 || s.indexOf('GRAL') >= 0) return 'gral';
-            return '';
-        }
+        // ===== Resumen (personal-box): una fila por categoría =====
         function actualizarResumen() {
-            const conteo = { jefe:0, esp:0, gral:0, aux:0 };
-            if (workingHoja) {
-                workingHoja.categorias.forEach(function (c) {
-                    const k = clasificarCat(c.categoria);
-                    if (k) conteo[k] += c.trabajadores.length;
-                });
+            const cont = document.getElementById('personalRows');
+            if (!cont) return;
+            const cats = (workingHoja && workingHoja.categorias) ? workingHoja.categorias : [];
+            if (!cats.length) {
+                cont.innerHTML = '<div class="personal-row"><span style="color:#999; font-style:italic;">(sin categorías)</span><span></span></div>';
+                return;
             }
-            const set = function (id, v) { const el = document.getElementById(id); if (el) el.textContent = v; };
-            set('cnt-jefe', conteo.jefe); set('cnt-esp', conteo.esp); set('cnt-gral', conteo.gral); set('cnt-aux', conteo.aux);
+            cont.innerHTML = cats.map(function (c) {
+                return '<div class="personal-row"><span>' + esc(c.categoria || '— CATEGORÍA —') + ':</span><span class="cnt">' + c.trabajadores.length + '</span></div>';
+            }).join('');
         }
 
         // ===== Re-render de una sola categoría =====
@@ -560,43 +562,38 @@
         }
         function getW(catIdx, wIdx) { return workingHoja.categorias[catIdx].trabajadores[wIdx]; }
 
-        // BUSCARV al perder el foco de plaza o matrícula
-        function buscarVOnBlur(catIdx, wIdx) {
+        // BUSCARV al terminar de capturar plaza, matrícula o nombre
+        function buscarVOnChange(catIdx, wIdx, campo) {
             const fila = document.querySelector('tr.fila-trab[data-cat="' + catIdx + '"][data-w="' + wIdx + '"]');
             if (!fila) return;
-            const plazaInp = fila.querySelector('.inp-plaza');
-            const matInp = fila.querySelector('.inp-matricula');
-            const clave = (matInp.value || plazaInp.value || '').trim();
+            const inp = fila.querySelector('.inp-' + campo);
+            const clave = (inp && inp.value || '').trim();
             if (!clave) return;
-            const w = buscarV(clave);
-            if (!w) { matInp.classList.add('err'); showToast('No se encontró: ' + clave, 'err'); return; }
-            matInp.classList.remove('err');
+            const w = buscarVPorCampo(campo, clave);
+            if (!w) { inp.classList.add('err'); showToast('No se encontró: ' + clave, 'err'); return; }
+            inp.classList.remove('err');
             let trab = getW(catIdx, wIdx);
             const eraNuevo = !trab;
             if (eraNuevo) {
-                trab = { plaza:'', tipo_plaza:'', matricula:'', nombre:'', anos:'', qnas:'', dias:'', vac:['','','','','',''], descanso:'', sustituto:'' };
+                trab = { plaza:'', tipo_plaza:'', matricula:'', nombre:'', anos:'', qnas:'', dias:'', vac:['-','-','-','-','-','-'], descanso:'', sustituto:'' };
                 workingHoja.categorias[catIdx].trabajadores.push(trab);
             }
-            const vacPrev = trab.vac.slice(); const sustPrev = trab.sustituto;
+            const sustPrev = trab.sustituto;
             Object.assign(trab, w);
-            if (vacPrev.some(function (v) { return v; })) trab.vac = vacPrev;
             if (sustPrev) trab.sustituto = sustPrev;
             saveDraft();
             refrescarCat(catIdx);
             renderChips();
-            // enfocar la matrícula de la siguiente fila vacía
             if (eraNuevo) {
                 const nuevaFila = document.querySelector('tr.fila-trab[data-cat="' + catIdx + '"][data-w="' + (wIdx + 1) + '"]');
-                if (nuevaFila) { const inp = nuevaFila.querySelector('.inp-matricula'); if (inp) inp.focus(); }
+                if (nuevaFila) { const np = nuevaFila.querySelector('.inp-plaza'); if (np) np.focus(); }
             }
         }
 
         function guardarCampo(catIdx, wIdx, campo, valor) {
             const trab = getW(catIdx, wIdx);
             if (!trab) return;
-            if (campo === 'descanso') { trab.descanso = String(valor || '').toUpperCase(); saveDraft(); refrescarCat(catIdx); }
-            else if (campo === 'sustituto') { trab.sustituto = valor; saveDraft(); }
-            else if (campo.indexOf('vac') === 0) { const i = parseInt(campo.replace('vac',''),10); trab.vac[i] = valor; saveDraft(); }
+            if (campo === 'sustituto') { trab.sustituto = valor; saveDraft(); }
         }
 
         function showToast(msg, tipo) {
@@ -620,8 +617,9 @@
         function buildStandaloneHTML(hoja) {
             const anio = hoja.anio || new Date().getFullYear();
             const cats = hoja.categorias;
-            const conteo = { jefe:0, esp:0, gral:0, aux:0 };
-            cats.forEach(function (c) { const k = clasificarCat(c.categoria); if (k) conteo[k] += c.trabajadores.length; });
+            const personalRowsHtml = cats.map(function (c) {
+                return '<div class="personal-row"><span>' + esc(c.categoria || '—') + ':</span><span>' + c.trabajadores.length + '</span></div>';
+            }).join('');
 
             function filaHtml(w, i) {
                 const restCols = descansoACols(w.descanso);
@@ -664,10 +662,7 @@
                   + '<div class="personal-box">'
                     + '<div class="box-title">DEPARTAMENTO: ENFERMERIA</div>'
                     + '<div class="box-subtitle">PERSONAL ASIGNADO</div>'
-                    + '<div class="personal-row"><span>ENF. JEFE DE PISO:</span><span>'+conteo.jefe+'</span></div>'
-                    + '<div class="personal-row"><span>ENF. ESPECIALISTA:</span><span>'+conteo.esp+'</span></div>'
-                    + '<div class="personal-row"><span>ENF. GENERAL:</span><span>'+conteo.gral+'</span></div>'
-                    + '<div class="personal-row"><span>AUX. DE ENF. GRAL.:</span><span>'+conteo.aux+'</span></div>'
+                    + personalRowsHtml
                     + '<div class="personal-footer"><span>T. VESPERTINO</span><span><span class="anio-label">AÑO</span> <span class="anio-num">'+anio+'</span></span></div>'
                   + '</div>'
                 + '</div>'
@@ -750,16 +745,12 @@
             const fc = document.getElementById('formatoContent');
             fc.addEventListener('change', function (e) {
                 if (e.target.classList.contains('sel-cat')) setCat(parseInt(e.target.dataset.idx,10), e.target.value);
-                else if (e.target.classList.contains('sel-descanso')) guardarCampo(parseInt(e.target.dataset.cat,10), parseInt(e.target.dataset.w,10), 'descanso', e.target.value);
+                else if (e.target.classList.contains('inp-plaza')) buscarVOnChange(parseInt(e.target.dataset.cat,10), parseInt(e.target.dataset.w,10), 'plaza');
+                else if (e.target.classList.contains('inp-matricula')) buscarVOnChange(parseInt(e.target.dataset.cat,10), parseInt(e.target.dataset.w,10), 'matricula');
+                else if (e.target.classList.contains('inp-nombre')) buscarVOnChange(parseInt(e.target.dataset.cat,10), parseInt(e.target.dataset.w,10), 'nombre');
             });
-            fc.addEventListener('blur', function (e) {
-                if (e.target.classList.contains('inp-plaza') || e.target.classList.contains('inp-matricula')) {
-                    buscarVOnBlur(parseInt(e.target.dataset.cat,10), parseInt(e.target.dataset.w,10));
-                }
-            }, true);
             fc.addEventListener('input', function (e) {
-                if (e.target.classList.contains('inp-vac')) guardarCampo(parseInt(e.target.dataset.cat,10), parseInt(e.target.dataset.w,10), 'vac'+e.target.dataset.v, e.target.value);
-                else if (e.target.classList.contains('inp-sustituto')) guardarCampo(parseInt(e.target.dataset.cat,10), parseInt(e.target.dataset.w,10), 'sustituto', e.target.value);
+                if (e.target.classList.contains('inp-sustituto')) guardarCampo(parseInt(e.target.dataset.cat,10), parseInt(e.target.dataset.w,10), 'sustituto', e.target.value);
                 else if (e.target.id === 'anioInput') { if (workingHoja) { workingHoja.anio = parseInt(e.target.value,10) || new Date().getFullYear(); saveDraft(); } }
             });
             fc.addEventListener('click', function (e) {
@@ -767,7 +758,7 @@
                 if (rm) quitarCat(parseInt(rm.dataset.idx,10));
             });
             fc.addEventListener('keydown', function (e) {
-                if (e.key === 'Enter' && (e.target.classList.contains('inp-plaza') || e.target.classList.contains('inp-matricula'))) {
+                if (e.key === 'Enter' && (e.target.classList.contains('inp-plaza') || e.target.classList.contains('inp-matricula') || e.target.classList.contains('inp-nombre'))) {
                     e.target.blur();
                 }
             });

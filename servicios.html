@@ -11,7 +11,7 @@
     <!-- LIBRERÍAS DE FIREBASE -->
     <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
-    <!-- Conexión de catálogos (servicios) -->
+    <!-- Catálogos (servicios, descansos) -->
     <script src="catalogos.js"></script>
 
     <style>
@@ -31,7 +31,7 @@
         .user-initial { width: 35px; height: 35px; border-radius: 50%; background-color: var(--primary-blue); color: white; display: flex; align-items: center; justify-content: center; font-weight: bold; }
 
         .main-layout { display: flex; flex: 1; overflow: hidden; }
-        .sidebar { width: 260px; background: white; border-right: 1px solid var(--border-color); overflow-y: auto; transition: transform 0.3s ease; display: flex; flex-direction: column; }
+        .sidebar { width: 260px; background: white; border-right: 1px solid var(--border-color); overflow-y: auto; transition: transform 0.3s ease; display: flex; flex-direction: column; flex-shrink: 0; }
         @media (max-width: 768px) { .sidebar { position: fixed; height: calc(100vh - 60px); transform: translateX(-100%); z-index: 40; } .sidebar.open { transform: translateX(0); } .header-title { display: none; } }
 
         .sidebar-nav { padding: 15px 10px; }
@@ -41,76 +41,93 @@
         .nav-item { display: flex; align-items: center; gap: 12px; padding: 10px 15px; color: var(--text-main); text-decoration: none; font-size: 14px; font-weight: 500; border-radius: 8px; margin-bottom: 2px; transition: all 0.2s; }
         .nav-item:hover { background-color: var(--bg-color); }
         .nav-item.active { background-color: var(--light-blue); color: var(--primary-blue); font-weight: 700; border-left: 4px solid var(--primary-blue); }
-        .nav-item.active i { color: var(--primary-blue); }
 
-        .content { flex: 1; padding: 20px; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+        .content { flex: 1; padding: 18px; overflow-y: auto; -webkit-overflow-scrolling: touch; }
         .container { max-width: 1400px; margin: 0 auto; padding-bottom: 40px; }
-        .page-header { margin-bottom: 24px; border-bottom: 2px solid var(--border-color); padding-bottom: 15px; }
+        .page-header { margin-bottom: 18px; border-bottom: 2px solid var(--border-color); padding-bottom: 12px; }
         .page-header h1 { font-size: clamp(20px, 4vw, 26px); color: var(--primary-blue); margin: 0 0 5px 0; font-weight: 800; }
-        .page-header p { color: var(--text-muted); margin: 0; font-size: 14px; }
+        .page-header p { color: var(--text-muted); margin: 0; font-size: 13px; }
 
-        .form-card { background: white; border-radius: 16px; padding: 22px; box-shadow: 0 4px 10px rgba(0,0,0,0.04); border: 1px solid var(--border-color); margin-bottom: 22px; }
-        .section-title { display: flex; align-items: center; gap: 10px; font-size: 17px; font-weight: 700; color: var(--primary-blue); margin: 0 0 18px 0; padding-bottom: 12px; border-bottom: 1px solid var(--bg-color); }
-
-        /* Layout de dos columnas: editor a la izquierda, resumen a la derecha */
-        .layout-2col { display: grid; grid-template-columns: minmax(0, 1.9fr) minmax(280px, 1fr); gap: 22px; align-items: start; }
-        @media (max-width: 980px) { .layout-2col { grid-template-columns: 1fr; } }
-
-        .resumen { position: sticky; top: 0; }
-        @media (max-width: 980px) { .resumen { position: static; } }
+        .form-card { background: white; border-radius: 16px; padding: 18px; box-shadow: 0 4px 10px rgba(0,0,0,0.04); border: 1px solid var(--border-color); margin-bottom: 18px; }
+        .section-title { display: flex; align-items: center; gap: 10px; font-size: 16px; font-weight: 700; color: var(--primary-blue); margin: 0 0 14px 0; padding-bottom: 10px; border-bottom: 1px solid var(--bg-color); }
 
         .form-label { display: block; font-size: 13px; font-weight: 600; color: var(--text-main); margin-bottom: 6px; }
         .form-input, .form-select { width: 100%; padding: 10px 12px; background-color: var(--bg-color); border: 1px solid transparent; border-radius: 10px; font-size: 14px; color: var(--text-main); box-sizing: border-box; outline: none; transition: all 0.2s; font-family: inherit; }
         .form-input:focus, .form-select:focus { background-color: white; border-color: var(--primary-blue); box-shadow: 0 0 0 3px rgba(38,63,164,0.1); }
-        .form-select { cursor: pointer; appearance: none; background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23112A49' stroke-width='2'><path d='M6 9l6 6 6-6'/></svg>"); background-repeat: no-repeat; background-position: right 12px center; padding-right: 36px; }
 
         .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: flex-end; }
-        .row.between { justify-content: space-between; align-items: center; }
-        .row > .form-group { flex: 1; min-width: 180px; }
+        .row > .form-group { flex: 1; min-width: 200px; }
 
         .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 10px 14px; border-radius: 10px; font-weight: 700; font-size: 13px; cursor: pointer; border: 1px solid transparent; font-family: inherit; transition: 0.2s; white-space: nowrap; }
         .btn-primary { background: var(--primary-blue); color: white; }
         .btn-outline { background: white; color: var(--primary-blue); border-color: var(--border-color); }
         .btn-success { background: var(--success); color: white; }
         .btn-danger { background: var(--danger); color: white; }
+        .btn-warning { background: var(--warning); color: #3a2a06; }
         .btn-sm { padding: 6px 10px; font-size: 12px; }
 
-        .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+        .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
         .chip { display: inline-flex; align-items: center; gap: 8px; padding: 8px 12px; background: var(--bg-color); border: 1px solid var(--border-color); border-radius: 999px; font-size: 13px; font-weight: 600; color: var(--text-main); cursor: pointer; transition: 0.2s; }
         .chip:hover { border-color: var(--primary-blue); }
         .chip.active { background: var(--light-blue); border-color: var(--primary-blue); color: var(--primary-blue); }
         .chip .chip-count { background: var(--primary-blue); color: white; border-radius: 999px; padding: 1px 8px; font-size: 11px; }
+        .chip .chip-x { color: var(--danger); font-weight: 800; margin-left: 2px; }
 
-        .prompt { background: var(--light-blue); border: 1px dashed var(--primary-blue); border-radius: 12px; padding: 16px; margin-bottom: 18px; display: flex; gap: 12px; align-items: flex-end; flex-wrap: wrap; }
-        .prompt label { font-size: 14px; font-weight: 700; color: var(--primary-blue); width: 100%; }
-        .prompt input[type="number"] { width: 110px; }
-
-        /* Tabla de categoría (cada bloque dentro de la hoja) */
-        .cat-table { border: 1px solid var(--border-color); border-radius: 12px; padding: 14px; margin-bottom: 16px; background: #fbfcfe; }
-        .cat-head { display: flex; gap: 10px; align-items: center; margin-bottom: 10px; flex-wrap: wrap; }
-        .cat-head .cat-select { flex: 1; min-width: 200px; }
-        .cat-search { position: relative; margin-bottom: 10px; }
-        .sugerencias { list-style: none; margin: 0; padding: 0; position: absolute; top: 100%; left: 0; right: 0; background: white; border: 1px solid var(--border-color); border-radius: 10px; box-shadow: 0 8px 20px rgba(0,0,0,0.12); max-height: 260px; overflow-y: auto; z-index: 30; display: none; }
-        .sugerencias.show { display: block; }
-        .sugerencias li { padding: 9px 12px; font-size: 13px; cursor: pointer; border-bottom: 1px solid var(--bg-color); color: var(--text-main); }
-        .sugerencias li:last-child { border-bottom: none; }
-        .sugerencias li:hover { background: var(--light-blue); }
-        .sugerencias li .sug-nombre { font-weight: 700; color: var(--primary-blue); }
-        .sugerencias li .sug-meta { font-size: 11px; color: var(--text-muted); }
-
-        .data-table { width: 100%; border-collapse: collapse; }
-        .data-table th { background-color: var(--light-blue); color: var(--primary-blue); font-size: 12px; font-weight: 800; text-transform: uppercase; padding: 8px 10px; text-align: center; border-bottom: 2px solid var(--border-color); }
-        .data-table td { padding: 7px 10px; border-bottom: 1px solid var(--border-color); font-size: 13px; color: var(--text-main); text-align: center; }
-        .data-table tbody tr:last-child td { border-bottom: none; }
-        .data-table .text-left { text-align: left; }
-        .data-table .muted { color: var(--text-muted); font-style: italic; }
-        .data-table .total-row td { font-weight: 800; color: var(--primary-blue); background: var(--light-blue); }
-
-        .cat-count { font-size: 12px; color: var(--text-muted); margin-top: 6px; text-align: right; }
-        .btn-remove-w { background: none; border: none; color: var(--danger); cursor: pointer; font-size: 18px; font-weight: 700; line-height: 1; padding: 0 6px; }
-
-        .empty-note { padding: 20px; text-align: center; color: var(--text-muted); font-size: 14px; }
+        .toolbar { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; align-items: center; }
         .help-line { font-size: 12px; color: var(--text-muted); margin-top: 8px; }
+        .empty-note { padding: 28px; text-align: center; color: var(--text-muted); font-size: 14px; border: 1px dashed var(--border-color); border-radius: 12px; background: #fff; }
+
+        /* ====== Contenedor con scroll horizontal para la plantilla ancha ====== */
+        .formato-scroll { width: 100%; overflow-x: auto; padding-bottom: 6px; }
+        .plantilla-page { width: 1000px; margin: 0 auto; background: #fff; padding: 14px 20px; border: 1px solid var(--border-color); border-radius: 8px; }
+
+        /* ====== Estilos de la plantilla (adaptados de formato_pxservicio.html) ====== */
+        .sheet-content { width: 960px; margin: 0 auto; font-family: Arial, Helvetica, sans-serif; font-size: 10.5px; color: #111; }
+        .header-top { display: grid; grid-template-columns: 140px 1fr 230px; gap: 12px; align-items: start; width: 100%; }
+        .logo-slot { width: 140px; height: 62px; border: 1px dashed #999; display: flex; align-items: center; justify-content: center; font-size: 9px; color: #666; text-align: center; background: #fafafa; align-self: center; }
+        .header-center { text-align: center; line-height: 1.28; font-size: 10.5px; color: #222; justify-self: center; margin-top: 6px; }
+        .header-center .org-line { font-weight: 500; }
+        .header-center .hospital-line { font-weight: 700; white-space: nowrap; }
+        .personal-box { width: 100%; border: 1px solid #000; background-color: #eef3e6; padding: 4px 6px; font-size: 9.5px; line-height: 1.32; }
+        .personal-box .box-title { text-align: center; font-weight: bold; font-size: 10px; }
+        .personal-box .box-subtitle { text-align: center; font-weight: bold; margin-bottom: 2px; }
+        .personal-row { display: flex; justify-content: space-between; }
+        .personal-row .cnt { font-weight: bold; }
+        .personal-footer { display: flex; justify-content: space-between; align-items: baseline; margin-top: 3px; font-weight: bold; font-size: 10px; }
+        .personal-footer .anio-num { color: #7a1c24; font-size: 11px; width: 40px; text-align: right; border: none; background: transparent; font-weight: bold; }
+        .servicio-bar { margin-top: 8px; margin-bottom: 2px; font-size: 11.5px; font-weight: bold; text-align: left; width: 100%; }
+        .plantilla-title { text-align: center; font-size: 13.5px; font-weight: bold; letter-spacing: 0.3px; margin-bottom: 8px; width: 100%; }
+
+        table.plantilla { width: 100%; border-collapse: collapse; font-size: 10px; table-layout: fixed; }
+        .spacer-row { height: 8px; }
+        table.plantilla th, table.plantilla td { border: 1px solid #000; padding: 2px 3px; text-align: center; vertical-align: middle; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        table.plantilla thead th { background-color: #e6edd8; font-weight: bold; font-size: 9.5px; line-height: 1.12; }
+        table.plantilla thead th.bg-blanco { background-color: #fff; }
+        .th-antiguedad { font-size: 8.5px !important; padding: 2px 1px !important; }
+        .cat-row td { background-color: #e6edd8; font-weight: bold; font-size: 10px; padding: 3px 6px; text-align: center; }
+        .text-left { text-align: left !important; padding-left: 5px !important; }
+        .bold-num { font-weight: bold; }
+        .desc-verde { background-color: #1b8a5a; color: #fff; font-weight: bold; }
+        table.plantilla tr.total-row td { border: none; font-weight: bold; padding-top: 2px; padding-bottom: 1px; }
+        .total-row td.total-descansos-label { text-align: center; padding-left: 5px; }
+        table.plantilla tr.total-row td.total-box { border: 1px solid #000; background-color: #fff; font-size: 10px; }
+
+        /* Inputs dentro de la celda (BUSCARV y editables) */
+        .cell-inp { width: 100%; border: none; background: transparent; text-align: center; font-size: 10px; font-family: inherit; color: #111; padding: 0 1px; outline: none; }
+        .cell-inp:focus { background: #fffacd; }
+        .cell-inp.err { color: var(--danger); font-weight: 700; }
+        .cell-sel { width: 100%; border: none; background: transparent; text-align: center; font-size: 9px; font-family: inherit; color: #111; padding: 0; outline: none; cursor: pointer; }
+        .cat-select-bar { width: auto; min-width: 220px; border: 1px solid #94a3b8; background: #fff; font-size: 11px; font-weight: 600; color: var(--primary-blue); padding: 3px 8px; border-radius: 6px; }
+        .cat-head-bar { display: flex; align-items: center; gap: 10px; margin-bottom: 4px; flex-wrap: wrap; }
+        .firmas { display: flex; justify-content: space-around; margin-top: 18px; margin-bottom: 10px; text-align: center; font-size: 9.5px; line-height: 1.35; }
+        .firma-bloque .nombre { font-weight: bold; text-decoration: underline; text-transform: uppercase; }
+        .firma-bloque .cargo { font-size: 9px; color: #222; }
+        .direccion-wrap { width: 100%; max-width: 920px; margin: 0 auto; text-align: center; }
+        .direccion-texto { color: #7a1c24; font-size: 9px; margin-bottom: 3px; }
+        .guinda-line { height: 4.5px; background-color: #7a1c24; width: 100%; }
+
+        .toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); background: var(--success); color: white; padding: 12px 22px; border-radius: 999px; font-weight: 700; font-size: 14px; box-shadow: 0 6px 18px rgba(0,0,0,0.2); z-index: 9999; opacity: 0; transition: opacity 0.3s; pointer-events: none; }
+        .toast.show { opacity: 1; }
     </style>
 </head>
 <body>
@@ -134,66 +151,48 @@
             <div class="container">
                 <div class="page-header">
                     <h1>Formato de Servicios</h1>
-                    <p>Crea una hoja por servicio (una sola hoja por servicio para no desbordar los márgenes). Indica cuántas categorías tiene, elige la categoría de cada tabla y agrega al personal buscándolo por plaza, matrícula o nombre. El resumen de la derecha suma el personal asignado por categoría.</p>
+                    <p>Escribe o elige el servicio (ej. PEDIATRÍA) y pulsa "Crear hoja". Abajo se despliega la plantilla POR SERVICIO: agrega de 1 a 5 categorías, captura la matrícula o número de plaza y los demás datos se llenan solos (BUSCARV). Guarda para generar la pestaña del servicio; haz clic en la pestaña para volver a abrir la plantilla. Descarga para imprimir el formato terminado.</p>
                 </div>
 
-                <div class="layout-2col">
-                    <!-- ===== EDITOR (izquierda) ===== -->
-                    <div class="editor">
-                        <div class="form-card">
-                            <h3 class="section-title"><i data-lucide="folder-plus"></i> Hoja por servicio</h3>
-                            <div class="row">
-                                <div class="form-group">
-                                    <label class="form-label" for="servicioInput">Servicio</label>
-                                    <input type="text" class="form-input" id="servicioInput" list="dl-servicios" placeholder="Escribe o elige el servicio (ej. PEDIATRÍA)">
-                                    <datalist id="dl-servicios"></datalist>
-                                </div>
-                                <button class="btn btn-primary" id="btnCrearHoja"><i data-lucide="plus"></i> Crear hoja</button>
-                            </div>
-                            <div id="listaHojas" class="chips"></div>
-                            <p class="help-line">Solo puede existir una hoja por servicio. Si el servicio ya tiene hoja, al pulsar "Crear hoja" se abre esa hoja.</p>
+                <!-- ===== Hoja por servicio ===== -->
+                <div class="form-card">
+                    <h3 class="section-title"><i data-lucide="folder-plus"></i> Hoja por servicio</h3>
+                    <div class="row">
+                        <div class="form-group">
+                            <label class="form-label" for="servicioInput">Escribir o elegir servicio</label>
+                            <input type="text" class="form-input" id="servicioInput" list="dl-servicios" placeholder="Ej. PEDIATRÍA">
+                            <datalist id="dl-servicios"></datalist>
                         </div>
+                        <button class="btn btn-primary" id="btnCrearHoja"><i data-lucide="plus"></i> Crear hoja</button>
+                    </div>
+                    <div id="listaHojas" class="chips"></div>
+                </div>
 
-                        <div class="form-card" id="editorHoja" style="display:none;">
-                            <div class="row between">
-                                <h3 class="section-title" style="margin-bottom:0; border-bottom:none; padding-bottom:0;">Hoja: <span id="hojaActual"></span></h3>
-                                <button class="btn btn-danger btn-sm" id="btnEliminarHoja"><i data-lucide="trash-2"></i> Eliminar hoja</button>
-                            </div>
+                <!-- ===== Editor de la plantilla ===== -->
+                <div class="form-card" id="editorHoja" style="display:none;">
+                    <div class="toolbar">
+                        <strong style="color:var(--primary-blue); font-size:14px;">Plantilla: <span id="hojaActual"></span></strong>
+                        <span style="flex:1;"></span>
+                        <button class="btn btn-outline btn-sm" id="btnAgregarCat"><i data-lucide="plus-circle"></i> Agregar categoría</button>
+                        <button class="btn btn-danger btn-sm" id="btnEliminarHoja"><i data-lucide="trash-2"></i> Eliminar hoja</button>
+                        <button class="btn btn-success btn-sm" id="btnGuardar"><i data-lucide="save"></i> Guardar</button>
+                        <button class="btn btn-warning btn-sm" id="btnDescargar"><i data-lucide="download"></i> Descargar</button>
+                    </div>
+                    <p class="help-line" id="ayudaCategorias" style="margin-top:0; margin-bottom:10px;">Pulsa "Agregar categoría" para crear una tabla (máximo 5). En cada fila captura la <b>matrícula</b> o el <b>número de plaza</b> y pulsa Tab (o Enter): los demás datos se llenan desde la base de datos.</p>
 
-                            <div class="prompt" id="promptCategorias">
-                                <label>¿Cuántas categorías tiene este servicio?</label>
-                                <div class="form-group" style="margin:0;">
-                                    <input type="number" class="form-input" id="numCategorias" min="1" max="20" value="1">
-                                </div>
-                                <button class="btn btn-success" id="btnGenerarTablas"><i data-lucide="table"></i> Generar tablas</button>
-                            </div>
-
-                            <div id="contenedorCategorias"></div>
-                            <button class="btn btn-outline" id="btnAgregarCategoria"><i data-lucide="plus-circle"></i> Agregar categoría</button>
+                    <div class="formato-scroll">
+                        <div class="plantilla-page">
+                            <div class="sheet-content" id="formatoContent"></div>
                         </div>
                     </div>
-
-                    <!-- ===== RESUMEN (derecha) ===== -->
-                    <aside class="resumen">
-                        <div class="form-card">
-                            <h3 class="section-title"><i data-lucide="bar-chart-3"></i> Departamento de Enfermería<br><span style="font-size:13px; font-weight:600; color:var(--text-muted);">Personal asignado</span></h3>
-                            <div class="table-responsive" style="overflow-x:auto;">
-                                <table class="data-table">
-                                    <thead>
-                                        <tr><th class="text-left">Categoría</th><th>Total</th></tr>
-                                    </thead>
-                                    <tbody id="resumen-tbody">
-                                        <tr><td colspan="2" class="muted">Sin hoja seleccionada</td></tr>
-                                    </tbody>
-                                </table>
-                            </div>
-                            <p class="help-line">La suma se actualiza al agregar o quitar personal de cada categoría.</p>
-                        </div>
-                    </aside>
                 </div>
+
+                <div id="sinHoja" class="empty-note">Crea una hoja para empezar a llenar la plantilla por servicio.</div>
             </div>
         </main>
     </div>
+
+    <div class="toast" id="toast">Guardado</div>
 
     <script>
         // ===== Firebase =====
@@ -209,14 +208,17 @@
         firebase.initializeApp(firebaseConfig);
         const db = firebase.firestore();
 
-        const nombreUsuario = localStorage.getItem('nombre') || 'Trabajador';
-        document.getElementById('user-initial').innerText = nombreUsuario.charAt(0).toUpperCase();
+        document.getElementById('user-initial').innerText = (localStorage.getItem('nombre') || 'Trabajador').charAt(0).toUpperCase();
 
         // ===== Estado =====
-        // HOJAS = { "PEDIATRIA": { categorias: [ {categoria, trabajadores:[{plaza,matricula,nombre,categoria}] } ] } }
+        // HOJAS (guardadas) = { "PEDIATRÍA": { servicio, anio, categorias:[ {categoria, trabajadores:[worker]} ] } }
+        // worker = { plaza, tipo_plaza, matricula, nombre, anos, qnas, dias, vac:[6], descanso, sustituto }
         const HOJAS_KEY = 'serviciosFormato';
+        const DRAFT_KEY = 'serviciosDraft';
         let HOJAS = {};
-        let actual = null;   // nombre del servicio cuya hoja se está editando
+        let workingHoja = null;
+        const MAX_CATS = 5;
+        const DIAS_LETRAS = ['D','L','M','M','J','V','S']; // Domingo..Sábado (columnas 16-22)
 
         function esc(s) {
             return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) {
@@ -224,216 +226,474 @@
             });
         }
 
+        // ----- Base de datos de personal -----
+        function basePersonal() {
+            try { return JSON.parse(localStorage.getItem('baseDatosPersonal')) || []; } catch (e) { return []; }
+        }
+        function categoriasDisponibles() {
+            const set = {};
+            basePersonal().forEach(function (r) { const c = String(r.categoria || '').trim().toUpperCase(); if (c) set[c] = true; });
+            if (workingHoja) workingHoja.categorias.forEach(function (c) { if (c.categoria) set[c.categoria.toUpperCase()] = true; });
+            Object.keys(HOJAS).forEach(function (s) { HOJAS[s].categorias.forEach(function (c) { if (c.categoria) set[c.categoria.toUpperCase()] = true; }); });
+            return Object.keys(set).sort();
+        }
+
+        // ----- BUSCARV: matrícula o plaza -> datos del trabajador -----
+        function parseFecha(v) {
+            if (!v) return null;
+            const s = String(v).trim();
+            let m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})$/);
+            if (m) { let y = +m[3]; if (y < 100) y += 2000; return new Date(y, +m[2]-1, +m[1]); }
+            m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+            if (m) return new Date(+m[1], +m[2]-1, +m[3]);
+            const d = new Date(s); if (!isNaN(d)) return d;
+            return null;
+        }
+        function antiguedad(fechaIng) {
+            const ing = parseFecha(fechaIng);
+            if (!ing) return { anos: 0, qnas: 0, dias: 0 };
+            const diff = (Date.now() - ing.getTime()) / 86400000;
+            if (diff < 0) return { anos: 0, qnas: 0, dias: 0 };
+            const anos = Math.floor(diff / 365);
+            const rem = diff - anos * 365;
+            const qnas = Math.floor(rem / 15);
+            const dias = Math.floor(rem - qnas * 15);
+            return { anos, qnas, dias };
+        }
+        function descansoACols(d) {
+            const s = String(d || '').toUpperCase().trim();
+            if (!s) return [];
+            const map = { DOM:0, DOMINGO:0, LUN:1, LUNES:1, MAR:2, MARTES:2, MIE:3, MIER:3, MIERCOLES:3, JUE:4, JUEVES:4, VIE:5, VIERNES:5, SAB:6, SABADO:6 };
+            if (s === 'LUN-VIER' || s === 'LUNAVIER') return [1,2,3,4,5];
+            if (s.indexOf('-') >= 0) {
+                const out = [];
+                s.split('-').forEach(function (p) { const c = map[p.trim()]; if (c !== undefined) out.push(c); });
+                return out;
+            }
+            const c = map[s];
+            return c !== undefined ? [c] : [];
+        }
+        function buscarV(valor) {
+            const v = String(valor || '').trim().toUpperCase();
+            if (!v) return null;
+            const base = basePersonal();
+            let w = base.find(function (r) { return String(r.matricula || '').toUpperCase() === v; });
+            if (!w) w = base.find(function (r) { return String(r.plaza || '').toUpperCase() === v; });
+            if (!w) return null;
+            const a = antiguedad(w.fecha_ingreso);
+            return {
+                plaza: String(w.plaza || ''), tipo_plaza: String(w.tipo_plaza || '').toUpperCase(),
+                matricula: String(w.matricula || ''), nombre: String(w.nombre || '').toUpperCase(),
+                anos: a.anos, qnas: a.qnas, dias: a.dias,
+                descanso: String(w.descansos || '').toUpperCase(),
+                vac: ['','','','','',''], sustituto: ''
+            };
+        }
+
         // ----- Persistencia -----
         function loadHojas() {
-            try {
-                const raw = localStorage.getItem(HOJAS_KEY);
-                if (raw) HOJAS = JSON.parse(raw) || {};
-            } catch (e) { HOJAS = {}; }
+            try { HOJAS = JSON.parse(localStorage.getItem(HOJAS_KEY)) || {}; } catch (e) { HOJAS = {}; }
         }
         function saveHojas() {
             try { localStorage.setItem(HOJAS_KEY, JSON.stringify(HOJAS)); } catch (e) {}
             try { db.collection('formatoServicios').doc('hojas').set({ hojas: HOJAS }); } catch (e) {}
         }
+        function saveDraft() {
+            try { if (workingHoja) localStorage.setItem(DRAFT_KEY, JSON.stringify(workingHoja)); } catch (e) {}
+        }
+        function clearDraft() { try { localStorage.removeItem(DRAFT_KEY); } catch (e) {} }
 
-        // ----- Base de datos de personal (catálogo de trabajadores) -----
-        function basePersonal() {
-            try { return JSON.parse(localStorage.getItem('baseDatosPersonal')) || []; } catch (e) { return []; }
-        }
-        // Categorías disponibles: las distintas que aparecen en la base de datos
-        function categoriasDisponibles() {
-            const set = {};
-            basePersonal().forEach(function (r) {
-                const c = String(r.categoria || '').trim().toUpperCase();
-                if (c) set[c] = true;
-            });
-            // también las ya usadas en hojas existentes
-            Object.keys(HOJAS).forEach(function (s) {
-                HOJAS[s].categorias.forEach(function (c) {
-                    if (c.categoria) set[String(c.categoria).toUpperCase()] = true;
-                });
-            });
-            return Object.keys(set).sort();
-        }
-        // Búsqueda de trabajador por plaza, matrícula o nombre
-        function buscarTrabajadores(q) {
-            const qq = String(q || '').trim().toLowerCase();
-            if (!qq) return [];
-            return basePersonal().filter(function (r) {
-                return ['plaza', 'matricula', 'nombre'].some(function (f) {
-                    return String(r[f] || '').toLowerCase().indexOf(qq) >= 0;
-                });
-            }).slice(0, 8);
-        }
+        // ===== Colgroup y encabezado (compartidos) =====
+        const COLGROUP = '<colgroup>'
+            + '<col style="width:24px"><col style="width:58px"><col style="width:46px"><col style="width:72px"><col style="width:218px">'
+            + '<col style="width:34px"><col style="width:34px"><col style="width:34px">'
+            + '<col style="width:22px"><col style="width:22px"><col style="width:22px"><col style="width:22px"><col style="width:22px"><col style="width:22px">'
+            + '<col style="width:72px">'
+            + '<col style="width:20px"><col style="width:20px"><col style="width:20px"><col style="width:20px"><col style="width:20px"><col style="width:20px"><col style="width:20px">'
+            + '<col style="width:90px">'
+            + '</colgroup>';
+        const THEAD = '<thead>'
+            + '<tr><th rowspan="3">#</th><th rowspan="3">NUMERO<br>DE<br>PLAZA</th><th rowspan="3">TIPO DE<br>PLAZA</th><th rowspan="3">MATRICULA</th><th rowspan="3">NOMBRE</th>'
+            + '<th colspan="3" rowspan="2">ANTIGÜEDAD</th><th colspan="6">VACACIONES</th><th colspan="8">DESCANSOS</th><th rowspan="3">SUSTITUTO</th></tr>'
+            + '<tr><th>R</th><th>M</th><th>R</th><th>M</th><th>R</th><th>M</th><th rowspan="2">DESCANSO<br>ASIGNADO</th><th colspan="7">DIAS DE LA SEMANA</th></tr>'
+            + '<tr><th class="th-antiguedad">AÑOS</th><th class="th-antiguedad">QNAS.</th><th class="th-antiguedad">DIAS</th>'
+            + '<th class="bg-blanco">1</th><th class="bg-blanco">1</th><th class="bg-blanco">2</th><th class="bg-blanco">2</th><th class="bg-blanco">3</th><th class="bg-blanco">3</th>'
+            + '<th class="bg-blanco">D</th><th class="bg-blanco">L</th><th class="bg-blanco">M</th><th class="bg-blanco">M</th><th class="bg-blanco">J</th><th class="bg-blanco">V</th><th class="bg-blanco">S</th></tr>'
+            + '</thead>';
 
-        // ===== Render de la lista de hojas (chips) =====
-        function renderListaHojas() {
-            const cont = document.getElementById('listaHojas');
-            const nombres = Object.keys(HOJAS);
-            if (!nombres.length) { cont.innerHTML = '<span class="help-line">Aún no has creado hojas.</span>'; return; }
-            cont.innerHTML = nombres.map(function (s) {
-                const total = HOJAS[s].categorias.reduce(function (a, c) { return a + (c.trabajadores ? c.trabajadores.length : 0); }, 0);
-                return '<span class="chip' + (s === actual ? ' active' : '') + '" data-serv="' + esc(s) + '">' + esc(s) + ' <span class="chip-count">' + total + '</span></span>';
-            }).join('');
-        }
-
-        // ===== Render del editor de la hoja actual =====
-        function renderEditor() {
+        // ===== Render de la plantilla =====
+        function renderFormato() {
             const editor = document.getElementById('editorHoja');
-            if (!actual || !HOJAS[actual]) {
-                editor.style.display = 'none';
-                renderResumen();
+            const sinHoja = document.getElementById('sinHoja');
+            if (!workingHoja) {
+                editor.style.display = 'none'; sinHoja.style.display = 'block';
                 return;
             }
-            editor.style.display = 'block';
-            document.getElementById('hojaActual').textContent = actual;
-            const hoja = HOJAS[actual];
-            const promptEl = document.getElementById('promptCategorias');
-            promptEl.style.display = hoja.categorias.length ? 'none' : 'flex';
-            renderCategorias();
-            renderResumen();
-        }
+            editor.style.display = 'block'; sinHoja.style.display = 'none';
+            document.getElementById('hojaActual').textContent = workingHoja.servicio;
+            document.getElementById('ayudaCategorias').style.display = workingHoja.categorias.length ? 'none' : 'block';
 
-        function renderCategorias() {
-            const cont = document.getElementById('contenedorCategorias');
-            const hoja = HOJAS[actual];
-            if (!hoja.categorias.length) { cont.innerHTML = ''; return; }
-            const cats = categoriasDisponibles();
-            cont.innerHTML = hoja.categorias.map(function (cat, idx) {
-                const opts = '<option value="">— Selecciona la categoría —</option>' +
-                    cats.map(function (c) { return '<option value="' + esc(c) + '"' + (c === cat.categoria ? ' selected' : '') + '>' + esc(c) + '</option>'; }).join('');
-                const filas = (cat.trabajadores && cat.trabajadores.length)
-                    ? cat.trabajadores.map(function (t, i) {
-                        return '<tr><td>' + (i + 1) + '</td><td>' + esc(t.plaza) + '</td><td>' + esc(t.matricula) + '</td><td class="text-left">' + esc(t.nombre) + '</td>'
-                            + '<td><button class="btn-remove-w" data-cat="' + idx + '" data-w="' + i + '" title="Quitar">&times;</button></td></tr>';
-                    }).join('')
-                    : '<tr><td colspan="5" class="muted">Aún sin trabajadores. Busca arriba para agregar.</td></tr>';
-                return '<div class="cat-table" data-idx="' + idx + '">'
-                    + '<div class="cat-head">'
-                        + '<select class="form-select cat-select" data-idx="' + idx + '">' + opts + '</select>'
-                        + '<button class="btn btn-danger btn-sm btn-remove-cat" data-idx="' + idx + '"><i data-lucide="x"></i> Quitar tabla</button>'
-                    + '</div>'
-                    + '<div class="cat-search">'
-                        + '<input type="text" class="form-input busqueda-input" data-idx="' + idx + '" placeholder="Buscar por plaza, matrícula o nombre..." autocomplete="off">'
-                        + '<ul class="sugerencias" data-idx="' + idx + '"></ul>'
-                    + '</div>'
-                    + '<div style="overflow-x:auto;"><table class="data-table">'
-                        + '<thead><tr><th>#</th><th>Plaza</th><th>Matrícula</th><th class="text-left">Nombre</th><th></th></tr></thead>'
-                        + '<tbody>' + filas + '</tbody>'
-                    + '</table></div>'
-                    + '<div class="cat-count">' + (cat.trabajadores ? cat.trabajadores.length : 0) + ' trabajador(es)</div>'
+            const cats = workingHoja.categorias;
+            let html = '';
+
+            // Encabezado
+            html += '<div class="header-top">'
+                + '<div class="logo-slot">LOGOTIPO<br>SUPERIOR IZQUIERDO</div>'
+                + '<div class="header-center">'
+                  + '<div class="org-line">DIRECCIÓN DE PRESTACIONES MÉDICAS</div>'
+                  + '<div class="org-line">UNIDAD DE PRESTACIÓN MÉDICA</div>'
+                  + '<div class="org-line">COORDINACIÓN DE UNIDADES MÉDICAS DE ALTA ESPECIALIDAD</div>'
+                  + '<div class="hospital-line">HOSPITAL ORTOPEDIA DR. VICTORIO DE LA FUENTE NARVÁEZ</div>'
+                  + '<div class="org-line">DEPARTAMENTO DE ENFERMERIA</div>'
+                + '</div>'
+                + '<div class="personal-box" id="personalBox">'
+                  + '<div class="box-title">DEPARTAMENTO: ENFERMERIA</div>'
+                  + '<div class="box-subtitle">PERSONAL ASIGNADO</div>'
+                  + '<div class="personal-row"><span>ENF. JEFE DE PISO:</span><span class="cnt" id="cnt-jefe">0</span></div>'
+                  + '<div class="personal-row"><span>ENF. ESPECIALISTA:</span><span class="cnt" id="cnt-esp">0</span></div>'
+                  + '<div class="personal-row"><span>ENF. GENERAL:</span><span class="cnt" id="cnt-gral">0</span></div>'
+                  + '<div class="personal-row"><span>AUX. DE ENF. GRAL.:</span><span class="cnt" id="cnt-aux">0</span></div>'
+                  + '<div class="personal-footer"><span>T. VESPERTINO</span><span><span style="color:#7a1c24; font-size:9.5px;">AÑO</span> '
+                  + '<input class="anio-num" id="anioInput" value="' + esc(workingHoja.anio || new Date().getFullYear()) + '"></span></div>'
+                + '</div>'
+            + '</div>';
+
+            html += '<div class="servicio-bar"><span style="font-weight:600;">SERVICIO:</span> ' + esc(workingHoja.servicio) + '</div>';
+            html += '<div class="plantilla-title">PLANTILLA &nbsp;POR SERVICIO</div>';
+
+            // Tabla 1: sólo encabezado
+            html += '<table class="plantilla">' + COLGROUP + THEAD + '</table><div class="spacer-row"></div>';
+
+            // Tablas por categoría
+            cats.forEach(function (cat, idx) {
+                html += renderCatTable(idx);
+                html += '<div class="spacer-row"></div>';
+            });
+
+            // Firmas y pie
+            html += '<div class="firmas">'
+                + '<div class="firma-bloque"><div class="nombre">MTRA. ELSA ESTELA CRUZ SANTIAGO</div><div class="cargo">JEFATURA DE ENFERMERÍA</div></div>'
+                + '<div class="firma-bloque"><div class="nombre">LIC. LETICIA OLIVERA LOPEZ</div><div class="cargo">SUBJEFE DE ENFERMERÍA</div></div>'
                 + '</div>';
-            }).join('');
+            html += '<div style="margin-top:6px;"><div class="direccion-wrap"><div class="direccion-texto">AV. FORTUNA 101 MAGDALENA DE LAS SALINAS, GUSTAVO A .MADERO, CDMX. CP. 07760 &nbsp; Tel: (55) 57473500 EXT 25535 25536</div><div class="guinda-line"></div></div></div>';
+
+            document.getElementById('formatoContent').innerHTML = html;
+            actualizarResumen();
             lucide.createIcons();
         }
 
-        // ===== Resumen (suma por categoría) =====
-        function renderResumen() {
-            const tbody = document.getElementById('resumen-tbody');
-            if (!actual || !HOJAS[actual]) {
-                tbody.innerHTML = '<tr><td colspan="2" class="muted">Sin hoja seleccionada</td></tr>';
-                return;
-            }
-            const hoja = HOJAS[actual];
-            const conteo = {};
-            let total = 0;
-            hoja.categorias.forEach(function (c) {
-                const key = c.categoria || 'Sin categoría';
-                const n = (c.trabajadores ? c.trabajadores.length : 0);
-                conteo[key] = (conteo[key] || 0) + n;
-                total += n;
-            });
-            const claves = Object.keys(conteo);
-            if (!claves.length) {
-                tbody.innerHTML = '<tr><td colspan="2" class="muted">Agrega categorías y personal para ver el conteo.</td></tr>';
-                return;
-            }
-            tbody.innerHTML = claves.map(function (k) {
-                return '<tr><td class="text-left">' + esc(k) + '</td><td>' + conteo[k] + '</td></tr>';
-            }).join('') + '<tr class="total-row"><td class="text-left">TOTAL</td><td>' + total + '</td></tr>';
+        function renderCatTable(idx) {
+            const cat = workingHoja.categorias[idx];
+            const cats = categoriasDisponibles();
+            const opts = '<option value="">— Categoría —</option>' + cats.map(function (c) {
+                return '<option value="' + esc(c) + '"' + (c === cat.categoria ? ' selected' : '') + '>' + esc(c) + '</option>';
+            }).join('');
+
+            let filas = cat.trabajadores.map(function (w, i) { return renderFila(idx, i, w); }).join('');
+            filas += renderFila(idx, cat.trabajadores.length, null); // fila vacía para capturar
+            filas += renderTotal(idx);
+
+            return '<div class="cat-head-bar">'
+                + '<select class="cat-select-bar sel-cat" data-idx="' + idx + '">' + opts + '</select>'
+                + '<button class="btn btn-danger btn-sm btn-remove-cat" data-idx="' + idx + '"><i data-lucide="x"></i> Quitar categoría</button>'
+                + '<span class="cat-count" style="font-size:11px; color:var(--text-muted);">' + cat.trabajadores.length + ' trabajador(es)</span>'
+                + '</div>'
+                + '<table class="plantilla" data-cat="' + idx + '">'
+                + COLGROUP
+                + '<tbody>'
+                + '<tr class="cat-row"><td colspan="23">' + esc(cat.categoria || '— Categoría sin nombre —') + '</td></tr>'
+                + filas
+                + '</tbody></table>';
         }
 
-        // ===== Acciones sobre la hoja =====
+        function renderFila(catIdx, wIdx, w) {
+            const vacio = !w;
+            w = w || { plaza:'', tipo_plaza:'', matricula:'', nombre:'', anos:'', qnas:'', dias:'', vac:['','','','','',''], descanso:'', sustituto:'' };
+            const restCols = descansoACols(w.descanso);
+            let diasHtml = '';
+            for (var c = 0; c < 7; c++) {
+                if (restCols.indexOf(c) >= 0) diasHtml += '<td class="desc-verde">' + DIAS_LETRAS[c] + '</td>';
+                else diasHtml += '<td>' + (vacio ? '' : '1') + '</td>';
+            }
+            const vacInputs = w.vac.map(function (v, i) {
+                return '<td><input class="cell-inp inp-vac" data-cat="' + catIdx + '" data-w="' + wIdx + '" data-v="' + i + '" value="' + esc(v) + '" maxlength="3"></td>';
+            }).join('');
+            const descOpts = ['<option value="">—</option>'].concat(
+                Catalogos.descansos().map(function (d) {
+                    if (!d) return '';
+                    return '<option value="' + esc(d) + '"' + (String(d).toUpperCase() === String(w.descanso).toUpperCase() ? ' selected' : '') + '>' + esc(d) + '</option>';
+                })
+            ).join('');
+
+            return '<tr class="fila-trab" data-cat="' + catIdx + '" data-w="' + wIdx + '">'
+                + '<td class="bold-num">' + (vacio ? '' : (wIdx + 1)) + '</td>'
+                + '<td><input class="cell-inp inp-plaza" data-cat="' + catIdx + '" data-w="' + wIdx + '" value="' + esc(w.plaza) + '" placeholder="—" maxlength="12"></td>'
+                + '<td>' + esc(w.tipo_plaza) + '</td>'
+                + '<td><input class="cell-inp inp-matricula" data-cat="' + catIdx + '" data-w="' + wIdx + '" value="' + esc(w.matricula) + '" placeholder="mat/plaza" maxlength="12"></td>'
+                + '<td class="text-left">' + esc(w.nombre) + '</td>'
+                + '<td>' + esc(w.anos) + '</td><td>' + esc(w.qnas) + '</td><td>' + esc(w.dias) + '</td>'
+                + vacInputs
+                + '<td><select class="cell-sel sel-descanso" data-cat="' + catIdx + '" data-w="' + wIdx + '">' + descOpts + '</select></td>'
+                + diasHtml
+                + '<td><input class="cell-inp inp-sustituto" data-cat="' + catIdx + '" data-w="' + wIdx + '" value="' + esc(w.sustituto) + '" maxlength="20"></td>'
+                + '</tr>';
+        }
+
+        function renderTotal(catIdx) {
+            const cat = workingHoja.categorias[catIdx];
+            const N = cat.trabajadores.length;
+            const resting = [0,0,0,0,0,0,0];
+            cat.trabajadores.forEach(function (w) {
+                descansoACols(w.descanso).forEach(function (c) { resting[c]++; });
+            });
+            let boxes = '';
+            for (var c = 0; c < 7; c++) boxes += '<td class="total-box">' + (N - resting[c]) + '</td>';
+            return '<tr class="total-row"><td colspan="14"></td><td class="total-descansos-label">TOTAL</td>' + boxes + '<td></td></tr>';
+        }
+
+        // ===== Resumen (personal-box) =====
+        function clasificarCat(nombre) {
+            const s = String(nombre || '').toUpperCase();
+            if (s.indexOf('JEFE') >= 0) return 'jefe';
+            if (s.indexOf('ESPECIALISTA') >= 0) return 'esp';
+            if (s.indexOf('AUX') >= 0) return 'aux';
+            if (s.indexOf('GENERAL') >= 0 || s.indexOf('GRAL') >= 0) return 'gral';
+            return '';
+        }
+        function actualizarResumen() {
+            const conteo = { jefe:0, esp:0, gral:0, aux:0 };
+            if (workingHoja) {
+                workingHoja.categorias.forEach(function (c) {
+                    const k = clasificarCat(c.categoria);
+                    if (k) conteo[k] += c.trabajadores.length;
+                });
+            }
+            const set = function (id, v) { const el = document.getElementById(id); if (el) el.textContent = v; };
+            set('cnt-jefe', conteo.jefe); set('cnt-esp', conteo.esp); set('cnt-gral', conteo.gral); set('cnt-aux', conteo.aux);
+        }
+
+        // ===== Re-render de una sola categoría =====
+        function refrescarCat(idx) {
+            const tabla = document.querySelector('table.plantilla[data-cat="' + idx + '"]');
+            if (!tabla) return;
+            const cat = workingHoja.categorias[idx];
+            let filas = cat.trabajadores.map(function (w, i) { return renderFila(idx, i, w); }).join('');
+            filas += renderFila(idx, cat.trabajadores.length, null);
+            filas += renderTotal(idx);
+            tabla.querySelector('tbody').innerHTML = '<tr class="cat-row"><td colspan="23">' + esc(cat.categoria || '— Categoría sin nombre —') + '</td></tr>' + filas;
+            actualizarResumen();
+            const headBar = tabla.previousElementSibling;
+            if (headBar) { const span = headBar.querySelector('.cat-count'); if (span) span.textContent = cat.trabajadores.length + ' trabajador(es)'; }
+        }
+
+        // ===== Chips de hojas guardadas =====
+        function renderChips() {
+            const cont = document.getElementById('listaHojas');
+            const nombres = Object.keys(HOJAS);
+            if (!nombres.length) { cont.innerHTML = '<span class="help-line">Aún no has guardado hojas. Crea una y pulsa "Guardar".</span>'; return; }
+            cont.innerHTML = nombres.map(function (s) {
+                const total = HOJAS[s].categorias.reduce(function (a, c) { return a + c.trabajadores.length; }, 0);
+                const active = (workingHoja && workingHoja.servicio === s) ? ' active' : '';
+                return '<span class="chip' + active + '" data-serv="' + esc(s) + '">' + esc(s) + ' <span class="chip-count">' + total + '</span>'
+                    + '<span class="chip-x chip-del" data-serv="' + esc(s) + '" title="Eliminar hoja">×</span></span>';
+            }).join('');
+        }
+
+        // ===== Acciones =====
         function crearHoja(nombre) {
             nombre = String(nombre || '').trim().toUpperCase();
-            if (!nombre) { alert('Escribe el nombre del servicio.'); return; }
-            if (!HOJAS[nombre]) {
-                HOJAS[nombre] = { categorias: [] };
-                saveHojas();
-            }
-            actual = nombre;
-            renderListaHojas();
-            renderEditor();
+            if (!nombre) { showToast('Escribe el nombre del servicio', 'err'); return; }
+            if (HOJAS[nombre]) { workingHoja = JSON.parse(JSON.stringify(HOJAS[nombre])); }
+            else { workingHoja = { servicio: nombre, anio: new Date().getFullYear(), categorias: [] }; }
+            saveDraft();
+            renderFormato(); renderChips();
+            document.getElementById('servicioInput').value = '';
         }
-
-        function generarTablas(n) {
-            if (!actual || !HOJAS[actual]) return;
-            n = Math.max(1, Math.min(20, parseInt(n, 10) || 1));
-            HOJAS[actual].categorias = [];
-            for (var i = 0; i < n; i++) HOJAS[actual].categorias.push({ categoria: '', trabajadores: [] });
-            saveHojas();
-            renderEditor();
+        function clickChip(serv) {
+            if (!HOJAS[serv]) return;
+            workingHoja = JSON.parse(JSON.stringify(HOJAS[serv]));
+            saveDraft();
+            renderFormato(); renderChips();
         }
-        function agregarCategoria() {
-            if (!actual || !HOJAS[actual]) return;
-            HOJAS[actual].categorias.push({ categoria: '', trabajadores: [] });
-            saveHojas();
-            renderEditor();
-        }
-        function quitarCategoria(idx) {
-            if (!actual || !HOJAS[actual]) return;
-            HOJAS[actual].categorias.splice(idx, 1);
-            saveHojas();
-            renderEditor();
-        }
-        function setCategoria(idx, valor) {
-            HOJAS[actual].categorias[idx].categoria = String(valor || '').trim().toUpperCase();
-            saveHojas();
-            renderResumen();
-        }
-        function agregarTrabajador(idx, trabajador) {
-            const cat = HOJAS[actual].categorias[idx];
-            // Evitar duplicados dentro de la misma tabla (por matrícula)
-            const dup = cat.trabajadores.some(function (t) { return String(t.matricula) === String(trabajador.matricula); });
-            if (dup) { alert('Ese trabajador ya está en esta categoría.'); return; }
-            cat.trabajadores.push({ plaza: trabajador.plaza, matricula: trabajador.matricula, nombre: trabajador.nombre, categoria: cat.categoria || trabajador.categoria });
-            saveHojas();
-            renderCategorias();
-            renderResumen();
-            renderListaHojas();
-        }
-        function quitarTrabajador(idx, wIdx) {
-            HOJAS[actual].categorias[idx].trabajadores.splice(wIdx, 1);
-            saveHojas();
-            renderCategorias();
-            renderResumen();
-            renderListaHojas();
+        function guardarHoja() {
+            if (!workingHoja) { showToast('No hay hoja para guardar', 'err'); return; }
+            const anioIn = document.getElementById('anioInput');
+            if (anioIn) workingHoja.anio = parseInt(anioIn.value, 10) || new Date().getFullYear();
+            HOJAS[workingHoja.servicio] = JSON.parse(JSON.stringify(workingHoja));
+            saveHojas(); clearDraft();
+            renderChips();
+            showToast('Hoja guardada ✓');
         }
         function eliminarHoja() {
-            if (!actual) return;
-            if (!confirm('¿Eliminar la hoja de "' + actual + '"? Esta acción no se puede deshacer.')) return;
-            delete HOJAS[actual];
-            actual = null;
-            saveHojas();
-            renderListaHojas();
-            renderEditor();
+            if (!workingHoja) return;
+            if (!confirm('¿Eliminar la hoja de "' + workingHoja.servicio + '"?')) return;
+            delete HOJAS[workingHoja.servicio];
+            saveHojas(); clearDraft();
+            workingHoja = null;
+            renderFormato(); renderChips();
+        }
+        function eliminarHojaDeChip(serv) {
+            if (!confirm('¿Eliminar la hoja de "' + serv + '"?')) return;
+            delete HOJAS[serv]; saveHojas();
+            if (workingHoja && workingHoja.servicio === serv) { workingHoja = null; clearDraft(); renderFormato(); }
+            renderChips();
+        }
+        function agregarCat() {
+            if (!workingHoja) return;
+            if (workingHoja.categorias.length >= MAX_CATS) { showToast('Máximo ' + MAX_CATS + ' categorías', 'err'); return; }
+            workingHoja.categorias.push({ categoria: '', trabajadores: [] });
+            saveDraft();
+            renderFormato();
+        }
+        function quitarCat(idx) {
+            if (!workingHoja) return;
+            workingHoja.categorias.splice(idx, 1);
+            saveDraft();
+            renderFormato();
+        }
+        function setCat(idx, val) {
+            workingHoja.categorias[idx].categoria = String(val || '').trim().toUpperCase();
+            saveDraft();
+            const tabla = document.querySelector('table.plantilla[data-cat="' + idx + '"]');
+            if (tabla) { const cr = tabla.querySelector('.cat-row td'); if (cr) cr.textContent = workingHoja.categorias[idx].categoria || '— Categoría sin nombre —'; }
+            actualizarResumen();
+        }
+        function getW(catIdx, wIdx) { return workingHoja.categorias[catIdx].trabajadores[wIdx]; }
+
+        // BUSCARV al perder el foco de plaza o matrícula
+        function buscarVOnBlur(catIdx, wIdx) {
+            const fila = document.querySelector('tr.fila-trab[data-cat="' + catIdx + '"][data-w="' + wIdx + '"]');
+            if (!fila) return;
+            const plazaInp = fila.querySelector('.inp-plaza');
+            const matInp = fila.querySelector('.inp-matricula');
+            const clave = (matInp.value || plazaInp.value || '').trim();
+            if (!clave) return;
+            const w = buscarV(clave);
+            if (!w) { matInp.classList.add('err'); showToast('No se encontró: ' + clave, 'err'); return; }
+            matInp.classList.remove('err');
+            let trab = getW(catIdx, wIdx);
+            const eraNuevo = !trab;
+            if (eraNuevo) {
+                trab = { plaza:'', tipo_plaza:'', matricula:'', nombre:'', anos:'', qnas:'', dias:'', vac:['','','','','',''], descanso:'', sustituto:'' };
+                workingHoja.categorias[catIdx].trabajadores.push(trab);
+            }
+            const vacPrev = trab.vac.slice(); const sustPrev = trab.sustituto;
+            Object.assign(trab, w);
+            if (vacPrev.some(function (v) { return v; })) trab.vac = vacPrev;
+            if (sustPrev) trab.sustituto = sustPrev;
+            saveDraft();
+            refrescarCat(catIdx);
+            renderChips();
+            // enfocar la matrícula de la siguiente fila vacía
+            if (eraNuevo) {
+                const nuevaFila = document.querySelector('tr.fila-trab[data-cat="' + catIdx + '"][data-w="' + (wIdx + 1) + '"]');
+                if (nuevaFila) { const inp = nuevaFila.querySelector('.inp-matricula'); if (inp) inp.focus(); }
+            }
         }
 
-        // ===== Autocomplete de búsqueda =====
-        function mostrarSugerencias(input, idx) {
-            const ul = document.querySelector('.sugerencias[data-idx="' + idx + '"]');
-            const res = buscarTrabajadores(input.value);
-            if (!res.length) { ul.classList.remove('show'); ul.innerHTML = ''; return; }
-            ul.innerHTML = res.map(function (r, i) {
-                return '<li data-idx="' + idx + '" data-i="' + i + '">'
-                    + '<div class="sug-nombre">' + esc(r.nombre || '—') + '</div>'
-                    + '<div class="sug-meta">Matrícula: ' + esc(r.matricula) + ' · Plaza: ' + esc(r.plaza) + ' · ' + esc(r.categoria) + '</div>'
-                    + '</li>';
-            }).join('');
-            ul.classList.add('show');
-            // Guardar resultados temporalmente para el clic
-            input._resultados = res;
+        function guardarCampo(catIdx, wIdx, campo, valor) {
+            const trab = getW(catIdx, wIdx);
+            if (!trab) return;
+            if (campo === 'descanso') { trab.descanso = String(valor || '').toUpperCase(); saveDraft(); refrescarCat(catIdx); }
+            else if (campo === 'sustituto') { trab.sustituto = valor; saveDraft(); }
+            else if (campo.indexOf('vac') === 0) { const i = parseInt(campo.replace('vac',''),10); trab.vac[i] = valor; saveDraft(); }
         }
+
+        function showToast(msg, tipo) {
+            const t = document.getElementById('toast');
+            t.textContent = msg;
+            t.style.background = (tipo === 'err') ? 'var(--danger)' : 'var(--success)';
+            t.classList.add('show');
+            clearTimeout(t._tm); t._tm = setTimeout(function () { t.classList.remove('show'); }, 1800);
+        }
+
+        // ===== Descargar: abre el formato_pxservicio ya lleno (imprimible) =====
+        function descargarHoja() {
+            if (!workingHoja) { showToast('No hay hoja para descargar', 'err'); return; }
+            const html = buildStandaloneHTML(workingHoja);
+            const w = window.open('', '_blank');
+            if (!w) { showToast('Bloqueado: permite ventanas emergentes', 'err'); return; }
+            w.document.open(); w.document.write(html); w.document.close();
+            setTimeout(function () { try { w.focus(); w.print(); } catch (e) {} }, 600);
+        }
+
+        function buildStandaloneHTML(hoja) {
+            const anio = hoja.anio || new Date().getFullYear();
+            const cats = hoja.categorias;
+            const conteo = { jefe:0, esp:0, gral:0, aux:0 };
+            cats.forEach(function (c) { const k = clasificarCat(c.categoria); if (k) conteo[k] += c.trabajadores.length; });
+
+            function filaHtml(w, i) {
+                const restCols = descansoACols(w.descanso);
+                let dias = ''; for (var c=0;c<7;c++) dias += (restCols.indexOf(c)>=0 ? '<td class="desc-verde">'+DIAS_LETRAS[c]+'</td>' : '<td>'+(w.descanso?'1':'')+'</td>');
+                let vac = ''; for (var v=0;v<6;v++) vac += '<td>' + esc(w.vac ? w.vac[v] : '') + '</td>';
+                return '<tr><td class="bold-num">'+(i+1)+'</td><td>'+esc(w.plaza)+'</td><td>'+esc(w.tipo_plaza)+'</td><td>'+esc(w.matricula)+'</td>'
+                    + '<td class="text-left">'+esc(w.nombre)+'</td><td>'+esc(w.anos)+'</td><td>'+esc(w.qnas)+'</td><td>'+esc(w.dias)+'</td>'
+                    + vac + '<td>'+esc(w.descanso)+'</td>' + dias + '<td>'+esc(w.sustituto)+'</td></tr>';
+            }
+            function totalHtml(cat) {
+                const N = cat.trabajadores.length; const resting=[0,0,0,0,0,0,0];
+                cat.trabajadores.forEach(function(w){ descansoACols(w.descanso).forEach(function(c){resting[c]++;}); });
+                let boxes=''; for (var c=0;c<7;c++) boxes += '<td class="total-box">'+(N-resting[c])+'</td>';
+                return '<tr class="total-row"><td colspan="14"></td><td class="total-descansos-label">TOTAL</td>'+boxes+'<td></td></tr>';
+            }
+
+            let tablas = '<table class="plantilla">'+COLGROUP+THEAD+'</table><div class="spacer-row"></div>';
+            cats.forEach(function (cat) {
+                if (!cat.categoria && !cat.trabajadores.length) return;
+                let filas = cat.trabajadores.map(function(w,i){ return filaHtml(w,i); }).join('');
+                if (!cat.trabajadores.length) filas = '<tr><td colspan="23" style="color:#999;">Sin personal</td></tr>';
+                tablas += '<table class="plantilla">'+COLGROUP+'<tbody>'
+                    + '<tr class="cat-row"><td colspan="23">'+esc(cat.categoria||'')+'</td></tr>'
+                    + filas + totalHtml(cat) + '</tbody></table><div class="spacer-row"></div>';
+            });
+
+            return '<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">'
+                + '<title>Plantilla por Servicio - ' + esc(hoja.servicio) + '</title>'
+                + '<style>' + STANDALONE_CSS + '</style></head><body>'
+                + '<div class="page"><div class="sheet-content">'
+                + '<div class="header-top">'
+                  + '<div class="logo-slot">LOGOTIPO<br>SUPERIOR IZQUIERDO</div>'
+                  + '<div class="header-center">'
+                    + '<div class="org-line">DIRECCIÓN DE PRESTACIONES MÉDICAS</div>'
+                    + '<div class="org-line">UNIDAD DE PRESTACIÓN MÉDICA</div>'
+                    + '<div class="org-line">COORDINACIÓN DE UNIDADES MÉDICAS DE ALTA ESPECIALIDAD</div>'
+                    + '<div class="hospital-line">HOSPITAL ORTOPEDIA DR. VICTORIO DE LA FUENTE NARVÁEZ</div>'
+                    + '<div class="org-line">DEPARTAMENTO DE ENFERMERIA</div>'
+                  + '</div>'
+                  + '<div class="personal-box">'
+                    + '<div class="box-title">DEPARTAMENTO: ENFERMERIA</div>'
+                    + '<div class="box-subtitle">PERSONAL ASIGNADO</div>'
+                    + '<div class="personal-row"><span>ENF. JEFE DE PISO:</span><span>'+conteo.jefe+'</span></div>'
+                    + '<div class="personal-row"><span>ENF. ESPECIALISTA:</span><span>'+conteo.esp+'</span></div>'
+                    + '<div class="personal-row"><span>ENF. GENERAL:</span><span>'+conteo.gral+'</span></div>'
+                    + '<div class="personal-row"><span>AUX. DE ENF. GRAL.:</span><span>'+conteo.aux+'</span></div>'
+                    + '<div class="personal-footer"><span>T. VESPERTINO</span><span><span class="anio-label">AÑO</span> <span class="anio-num">'+anio+'</span></span></div>'
+                  + '</div>'
+                + '</div>'
+                + '<div class="servicio-bar"><span class="label">SERVICIO:</span> '+esc(hoja.servicio)+'</div>'
+                + '<div class="plantilla-title">PLANTILLA &nbsp;POR SERVICIO</div>'
+                + '<div class="table-wrap">' + tablas + '</div>'
+                + '</div>'
+                + '<div class="bottom-section">'
+                  + '<div class="firmas"><div class="firma-bloque"><div class="nombre">MTRA. ELSA ESTELA CRUZ SANTIAGO</div><div class="cargo">JEFATURA DE ENFERMERÍA</div></div>'
+                  + '<div class="firma-bloque"><div class="nombre">LIC. LETICIA OLIVERA LOPEZ</div><div class="cargo">SUBJEFE DE ENFERMERÍA</div></div></div>'
+                  + '<div class="footer-bar"><div class="direccion-wrap"><div class="direccion-texto">AV. FORTUNA 101 MAGDALENA DE LAS SALINAS, GUSTAVO A .MADERO, CDMX. CP. 07760 &nbsp; Tel: (55) 57473500 EXT 25535 25536</div><div class="guinda-line"></div></div></div>'
+                + '</div></div></body></html>';
+        }
+
+        const STANDALONE_CSS = '*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}body{font-family:Arial,Helvetica,sans-serif;font-size:10.5px;color:#111;background:#f0f2f5;padding:16px}'
+            + '.page{width:11in;min-height:8.5in;margin:0 auto;background:#fff;padding:12px 24px 16px;box-shadow:0 2px 10px rgba(0,0,0,.1);display:flex;flex-direction:column;justify-content:space-between;align-items:center}'
+            + '.sheet-content{width:960px;margin:0 auto}'
+            + '.header-top{display:grid;grid-template-columns:140px 1fr 230px;gap:12px;align-items:start;width:100%}'
+            + '.logo-slot{width:140px;height:62px;border:1px dashed #999;display:flex;align-items:center;justify-content:center;font-size:9px;color:#666;text-align:center;background:#fafafa;align-self:center}'
+            + '.header-center{text-align:center;line-height:1.28;font-size:10.5px;color:#222;justify-self:center;margin-top:28px}.header-center .org-line{font-weight:500}.header-center .hospital-line{font-weight:700;white-space:nowrap}'
+            + '.personal-box{width:100%;border:1px solid #000;background-color:#eef3e6;padding:4px 6px;font-size:9.5px;line-height:1.32;margin-top:28px}.personal-box .box-title{text-align:center;font-weight:bold;font-size:10px}.personal-box .box-subtitle{text-align:center;font-weight:bold;margin-bottom:2px}.personal-row{display:flex;justify-content:space-between}.personal-footer{display:flex;justify-content:space-between;align-items:baseline;margin-top:3px;font-weight:bold;font-size:10px}.personal-footer .anio-label{color:#7a1c24;font-size:9.5px}.personal-footer .anio-num{color:#7a1c24;font-size:11px}'
+            + '.servicio-bar{margin-top:-22px;margin-bottom:2px;font-size:11.5px;font-weight:bold;text-align:left;width:100%}.servicio-bar .label{font-weight:600}'
+            + '.plantilla-title{text-align:center;font-size:13.5px;font-weight:bold;letter-spacing:.3px;margin-bottom:8px;width:100%}'
+            + 'table.plantilla{width:100%;border-collapse:collapse;font-size:10px;table-layout:fixed}.spacer-row{height:11px}table.plantilla th,table.plantilla td{border:1px solid #000;padding:2px 3px;text-align:center;vertical-align:middle;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}table.plantilla thead th{background-color:#e6edd8;font-weight:bold;font-size:9.5px;line-height:1.12}table.plantilla thead th.bg-blanco{background-color:#fff}.th-antiguedad{font-size:8.5px!important;padding:2px 1px!important}.cat-row td{background-color:#e6edd8;font-weight:bold;font-size:10px;padding:2.5px 6px;text-align:center}.text-left{text-align:left!important;padding-left:5px!important}.bold-num{font-weight:bold}.desc-verde{background-color:#1b8a5a;color:#fff;font-weight:bold}table.plantilla tr.total-row td{border:none;font-weight:bold;padding-top:2px;padding-bottom:1px}.total-row td.total-descansos-label{text-align:center;padding-left:5px}table.plantilla tr.total-row td.total-box{border:1px solid #000;background-color:#fff;font-size:10px}'
+            + '.bottom-section{width:960px;margin:0 auto}.firmas{display:flex;justify-content:space-around;margin-top:26px;margin-bottom:10px;text-align:center;font-size:9.5px;line-height:1.35}.firma-bloque .nombre{font-weight:bold;text-decoration:underline;text-transform:uppercase}.firma-bloque .cargo{font-size:9px;color:#222}.footer-bar{display:flex;justify-content:center;margin-top:6px}.direccion-wrap{width:100%;max-width:920px;margin:0 auto;text-align:center}.direccion-texto{color:#7a1c24;font-size:9px;margin-bottom:3px}.guinda-line{height:4.5px;background-color:#7a1c24;width:100%}'
+            + '@media print{@page{size:letter landscape;margin:6mm}body{background:#fff;padding:0}.page{width:100%;min-height:auto;box-shadow:none;padding:0}.logo-slot{border:none;background:transparent}}';
 
         // ===== Init =====
         document.addEventListener('DOMContentLoaded', function () {
@@ -448,82 +708,67 @@
                 document.getElementById('sidebar').classList.toggle('open');
             });
 
-            // Datalist de servicios (desde el catálogo servicio.html)
-            const dl = document.getElementById('dl-servicios');
-            dl.innerHTML = Catalogos.servicios().map(function (s) { return '<option value="' + esc(s) + '"></option>'; }).join('');
+            document.getElementById('dl-servicios').innerHTML = Catalogos.servicios().map(function (s) {
+                return '<option value="' + esc(s) + '"></option>';
+            }).join('');
 
-            // Cargar hojas guardadas + respaldo Firebase
             loadHojas();
             db.collection('formatoServicios').doc('hojas').get().then(function (doc) {
                 if (doc.exists && doc.data() && doc.data().hojas) {
                     HOJAS = doc.data().hojas || {};
                     try { localStorage.setItem(HOJAS_KEY, JSON.stringify(HOJAS)); } catch (e) {}
-                    renderListaHojas();
-                    renderEditor();
+                    renderChips();
                 }
-            }).catch(function (e) { console.warn('No se cargó el respaldo de Firebase:', e); });
+            }).catch(function (e) {});
 
-            renderListaHojas();
-            renderEditor();
+            try {
+                const d = localStorage.getItem(DRAFT_KEY);
+                if (d) { workingHoja = JSON.parse(d); }
+            } catch (e) {}
 
-            // Botón crear hoja
+            renderChips();
+            renderFormato();
+
             document.getElementById('btnCrearHoja').addEventListener('click', function () {
                 crearHoja(document.getElementById('servicioInput').value);
-                document.getElementById('servicioInput').value = '';
             });
             document.getElementById('servicioInput').addEventListener('keydown', function (e) {
                 if (e.key === 'Enter') { e.preventDefault(); document.getElementById('btnCrearHoja').click(); }
             });
-
-            // Chips: cambiar de hoja
-            document.getElementById('listaHojas').addEventListener('click', function (e) {
-                const chip = e.target.closest('.chip');
-                if (!chip) return;
-                actual = chip.dataset.serv;
-                renderListaHojas();
-                renderEditor();
-            });
-
-            // Generar tablas
-            document.getElementById('btnGenerarTablas').addEventListener('click', function () {
-                generarTablas(document.getElementById('numCategorias').value);
-            });
-            // Agregar categoría
-            document.getElementById('btnAgregarCategoria').addEventListener('click', agregarCategoria);
-            // Eliminar hoja
+            document.getElementById('btnAgregarCat').addEventListener('click', agregarCat);
+            document.getElementById('btnGuardar').addEventListener('click', guardarHoja);
+            document.getElementById('btnDescargar').addEventListener('click', descargarHoja);
             document.getElementById('btnEliminarHoja').addEventListener('click', eliminarHoja);
 
-            // Delegación de eventos dentro del contenedor de categorías
-            const cont = document.getElementById('contenedorCategorias');
-            cont.addEventListener('change', function (e) {
-                if (e.target.classList.contains('cat-select')) {
-                    setCategoria(parseInt(e.target.dataset.idx, 10), e.target.value);
-                }
+            document.getElementById('listaHojas').addEventListener('click', function (e) {
+                const del = e.target.closest('.chip-del');
+                if (del) { e.stopPropagation(); eliminarHojaDeChip(del.dataset.serv); return; }
+                const chip = e.target.closest('.chip');
+                if (chip) clickChip(chip.dataset.serv);
             });
-            cont.addEventListener('click', function (e) {
-                const removeCat = e.target.closest('.btn-remove-cat');
-                if (removeCat) { quitarCategoria(parseInt(removeCat.dataset.idx, 10)); return; }
-                const removeW = e.target.closest('.btn-remove-w');
-                if (removeW) { quitarTrabajador(parseInt(removeW.dataset.cat, 10), parseInt(removeW.dataset.w, 10)); return; }
-                const li = e.target.closest('.sugerencias li');
-                if (li) {
-                    const idx = parseInt(li.dataset.idx, 10);
-                    const i = parseInt(li.dataset.i, 10);
-                    const input = document.querySelector('.busqueda-input[data-idx="' + idx + '"]');
-                    if (input && input._resultados && input._resultados[i]) {
-                        agregarTrabajador(idx, input._resultados[i]);
-                    }
-                }
+
+            const fc = document.getElementById('formatoContent');
+            fc.addEventListener('change', function (e) {
+                if (e.target.classList.contains('sel-cat')) setCat(parseInt(e.target.dataset.idx,10), e.target.value);
+                else if (e.target.classList.contains('sel-descanso')) guardarCampo(parseInt(e.target.dataset.cat,10), parseInt(e.target.dataset.w,10), 'descanso', e.target.value);
             });
-            cont.addEventListener('input', function (e) {
-                if (e.target.classList.contains('busqueda-input')) {
-                    mostrarSugerencias(e.target, parseInt(e.target.dataset.idx, 10));
+            fc.addEventListener('blur', function (e) {
+                if (e.target.classList.contains('inp-plaza') || e.target.classList.contains('inp-matricula')) {
+                    buscarVOnBlur(parseInt(e.target.dataset.cat,10), parseInt(e.target.dataset.w,10));
                 }
+            }, true);
+            fc.addEventListener('input', function (e) {
+                if (e.target.classList.contains('inp-vac')) guardarCampo(parseInt(e.target.dataset.cat,10), parseInt(e.target.dataset.w,10), 'vac'+e.target.dataset.v, e.target.value);
+                else if (e.target.classList.contains('inp-sustituto')) guardarCampo(parseInt(e.target.dataset.cat,10), parseInt(e.target.dataset.w,10), 'sustituto', e.target.value);
+                else if (e.target.id === 'anioInput') { if (workingHoja) { workingHoja.anio = parseInt(e.target.value,10) || new Date().getFullYear(); saveDraft(); } }
             });
-            // Cerrar sugerencias al hacer clic fuera
-            document.addEventListener('click', function (e) {
-                if (!e.target.closest('.cat-search')) {
-                    document.querySelectorAll('.sugerencias.show').forEach(function (ul) { ul.classList.remove('show'); });
+            fc.addEventListener('click', function (e) {
+                const rm = e.target.closest('.btn-remove-cat');
+                if (rm) quitarCat(parseInt(rm.dataset.idx,10));
+            });
+            fc.addEventListener('keydown', function (e) {
+                if (e.key === 'Enter' && (e.target.classList.contains('inp-plaza') || e.target.classList.contains('inp-matricula'))) {
+                    e.target.blur();
                 }
             });
         });

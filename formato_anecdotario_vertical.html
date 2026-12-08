@@ -271,8 +271,8 @@
                                 </div>
                                 <div class="institution-titles">
                                     <span>INSTITUTO MEXICANO DEL SEGURO SOCIAL</span>
-                                    <span>DIRECCIÓN DE PRESTACIONES MÉDICAS</span>
-                                    <span>COORDINACIÓN DE ATENCIÓN INTEGRAL EN ALTA ESPECIALIDAD</span>
+                                    <span id="val-encabezado1">DIRECCIÓN DE PRESTACIONES MÉDICAS</span>
+                                    <span id="val-encabezado2">COORDINACIÓN DE ATENCIÓN INTEGRAL EN ALTA ESPECIALIDAD</span>
                                 </div>
                             </div>
 
@@ -525,6 +525,18 @@
             set('val-jefe', data.jefe_enfermeras || data.jefe);
         }
 
+        // ---- Encabezados institucionales desde Datos Generales ----
+        function generalData() {
+            try { return JSON.parse(localStorage.getItem('datosGenerales')) || {}; } catch (e) { return {}; }
+        }
+        function pintarEncabezados(cfg) {
+            const g = cfg || generalData();
+            const e1 = document.getElementById('val-encabezado1');
+            const e2 = document.getElementById('val-encabezado2');
+            if (e1) e1.textContent = (g.encabezado1 && String(g.encabezado1).trim()) ? g.encabezado1 : 'DIRECCIÓN DE PRESTACIONES MÉDICAS';
+            if (e2) e2.textContent = (g.encabezado2 && String(g.encabezado2).trim()) ? g.encabezado2 : 'COORDINACION DE UNIDADES MÉDICAS DE ALTA ESPECIALIDAD';
+        }
+
         // ---- Vista previa responsiva: escala las hojas al ancho disponible ----
         function fitPages() {
             const viewport = document.getElementById('pageViewport');
@@ -584,12 +596,18 @@
                     merged.delegacion = merged.delegacion || c.delegacion || '';
                     merged.unidad = merged.unidad || c.unidad || '';
                     merged.jefe_enfermeras = c.jefe_enfermeras || '';
+                    // Encabezados institucionales + espejo en localStorage
+                    try { localStorage.setItem('datosGenerales', JSON.stringify(c)); } catch (e) {}
+                    pintarEncabezados(c);
+                } else {
+                    pintarEncabezados();
                 }
                 loadedData = merged;
                 pintarDatos(merged);
                 fitPages();
             }).catch(err => {
                 console.error('Error al cargar configuración:', err);
+                pintarEncabezados();
                 loadedData = merged;
                 pintarDatos(merged);
                 fitPages();

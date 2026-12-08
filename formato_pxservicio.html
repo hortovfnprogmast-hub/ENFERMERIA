@@ -376,11 +376,10 @@
         </div>
 
         <div class="header-center">
-          <div class="org-line">DIRECCIÓN DE PRESTACIONES MÉDICAS</div>
-          <div class="org-line">UNIDAD DE PRESTACIÓN MÉDICA</div>
-          <div class="org-line">COORDINACIÓN DE UNIDADES MÉDICAS DE ALTA ESPECIALIDAD</div>
-          <div class="hospital-line">HOSPITAL ORTOPEDIA DR. VICTORIO DE LA FUENTE NARVÁEZ</div>
-          <div class="org-line">DEPARTAMENTO DE ENFERMERIA</div>
+          <div class="org-line" id="org-encabezado1">DIRECCIÓN DE PRESTACIONES MÉDICAS</div>
+          <div class="org-line" id="org-encabezado2">COORDINACIÓN DE UNIDADES MÉDICAS DE ALTA ESPECIALIDAD</div>
+          <div class="hospital-line" id="org-unidad">HOSPITAL ORTOPEDIA DR. VICTORIO DE LA FUENTE NARVÁEZ</div>
+          <div class="org-line" id="org-encabezado3">DEPARTAMENTO DE ENFERMERÍA</div>
         </div>
 
         <div class="personal-box">
@@ -890,10 +889,20 @@
       if (j) j.textContent = nomFirma(jefeEnfermeria());
       if (s) s.textContent = nomFirma(subjefeEnfermeria(turno));
     }
+    // ----- Encabezados institucionales desde Datos Generales -----
+    function pintarEncabezadosOrg() {
+      var g = generalData();
+      var set = function (id, val, fb) { var el = document.getElementById(id); if (el) el.textContent = (val && String(val).trim()) ? val : fb; };
+      set('org-encabezado1', g.encabezado1, 'DIRECCIÓN DE PRESTACIONES MÉDICAS');
+      set('org-encabezado2', g.encabezado2, 'COORDINACIÓN DE UNIDADES MÉDICAS DE ALTA ESPECIALIDAD');
+      set('org-unidad', g.unidad, 'HOSPITAL ORTOPEDIA DR. VICTORIO DE LA FUENTE NARVÁEZ');
+      set('org-encabezado3', g.encabezado3, 'DEPARTAMENTO DE ENFERMERÍA');
+    }
     // Inicializar con el turno seleccionado por defecto (Matutino)
     (function () {
       var sel = document.getElementById('turnoHoja');
       cambiarTurno(sel ? sel.value : 'MATUTINO');
+      pintarEncabezadosOrg();
     })();
   </script>
 </body>

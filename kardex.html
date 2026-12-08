@@ -379,6 +379,14 @@
             if (_contrSel) {
                 Catalogos.poblarSelect(_contrSel, Catalogos.contrataciones(), { vacio: null });
             }
+            // Mirror desde Firebase: aparecen las opciones capturadas en "Tipo de contratación"
+            // aunque localStorage esté vacío (otro navegador / sesión nueva).
+            db.collection('configuracion').doc('contrataciones').get().then(function (doc) {
+                if (doc.exists && doc.data() && doc.data().contrataciones) {
+                    try { localStorage.setItem('contratacionesHospital', JSON.stringify(doc.data().contrataciones)); } catch (e) {}
+                    if (_contrSel) Catalogos.poblarSelect(_contrSel, Catalogos.contrataciones(), { vacio: null });
+                }
+            }).catch(function (e) {});
 
             document.getElementById('toggle-menu').addEventListener('click', () => {
                 document.getElementById('sidebar').classList.toggle('open');

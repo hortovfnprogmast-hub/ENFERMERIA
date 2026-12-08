@@ -115,6 +115,11 @@
                     </div>
 
                     <div class="form-group">
+                        <label class="form-label">Encabezado 3</label>
+                        <input type="text" class="form-input" id="encabezado3" name="encabezado3" value="DEPARTAMENTO DE ENFERMERÍA">
+                    </div>
+
+                    <div class="form-group">
                         <label class="form-label">Dirección de la Unidad / Hospital</label>
                         <textarea class="form-input" id="direccion_unidad" name="direccion_unidad" rows="2" style="resize:vertical; min-height:60px; line-height:1.4;">AV. FORTUNA 101 MAGDALENA DE LAS SALINAS, GUSTAVO A. MADERO, CDMX. CP. 07760  Tel: (55) 57473500 EXT 25535 25536</textarea>
                     </div>
@@ -199,6 +204,7 @@
                 document.getElementById('delegacion').value = data.delegacion || '';
                 document.getElementById('encabezado1').value = data.encabezado1 || 'DIRECCIÓN DE PRESTACIONES MÉDICAS';
                 document.getElementById('encabezado2').value = data.encabezado2 || 'COORDINACION DE UNIDADES MÉDICAS DE ALTA ESPECIALIDAD';
+                document.getElementById('encabezado3').value = data.encabezado3 || 'DEPARTAMENTO DE ENFERMERÍA';
                 document.getElementById('direccion_unidad').value = data.direccion_unidad || DIR_DEFAULT;
                 document.getElementById('jefe_enfermeras').value = data.jefe_enfermeras || '';
                 document.getElementById('subjefe_matutino').value = data.subjefe_matutino || '';
@@ -230,6 +236,7 @@
                     delegacion: document.getElementById('delegacion').value.toUpperCase(),
                     encabezado1: document.getElementById('encabezado1').value.toUpperCase(),
                     encabezado2: document.getElementById('encabezado2').value.toUpperCase(),
+                    encabezado3: document.getElementById('encabezado3').value.toUpperCase(),
                     direccion_unidad: document.getElementById('direccion_unidad').value.trim(),
                     jefe_enfermeras: document.getElementById('jefe_enfermeras').value.toUpperCase(),
                     subjefe_matutino: document.getElementById('subjefe_matutino').value.toUpperCase(),
@@ -260,6 +267,7 @@
             document.getElementById('capturaForm').reset();
             document.getElementById('encabezado1').value = "DIRECCIÓN DE PRESTACIONES MÉDICAS";
             document.getElementById('encabezado2').value = "COORDINACION DE UNIDADES MÉDICAS DE ALTA ESPECIALIDAD";
+            document.getElementById('encabezado3').value = "DEPARTAMENTO DE ENFERMERÍA";
             document.getElementById('direccion_unidad').value = "AV. FORTUNA 101 MAGDALENA DE LAS SALINAS, GUSTAVO A. MADERO, CDMX. CP. 07760  Tel: (55) 57473500 EXT 25535 25536";
             window.scrollTo({ top: 0, behavior: 'smooth' });
         }

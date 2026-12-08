@@ -577,6 +577,8 @@
                 unidad: params.get('unidad') || lsParsed.unidad || kardexParsed.unidad || '',
                 nombre: params.get('nombre') || lsParsed.nombre || kardexParsed.nombre || '',
                 matricula: params.get('matricula') || lsParsed.matricula || kardexParsed.matricula || '',
+                plaza: params.get('plaza') || lsParsed.plaza || kardexParsed.plaza || '',
+                turno: params.get('turno') || lsParsed.turno || kardexParsed.turno || '',
                 categoria: params.get('categoria') || lsParsed.categoria || kardexParsed.categoria || '',
                 curp: params.get('curp') || lsParsed.curp || kardexParsed.curp || '',
                 ano: params.get('ano') || lsParsed.ano || new Date().getFullYear()
@@ -714,14 +716,15 @@
             }).then(canvas2 => {
                 pegarCanvasEnPdf(pdf, canvas2);
 
-                // Nombre de archivo: Categoría - Nombre - Matrícula - Orientación
+                // Nombre de archivo: Turno - Categoría - Matrícula - Nombre - Orientación
                 const oriLabel = orientation === 'v' ? 'Vertical' : 'Horizontal';
                 let filename = `Anecdotario_Enfermeria_${oriLabel}.pdf`;
                 if (loadedData && (loadedData.nombre || loadedData.matricula)) {
                     const cat = (loadedData.categoria || 'CAT').replace(/[\\\/]/g, '-');
                     const nom = (loadedData.nombre || 'SIN_NOMBRE').replace(/[\\\/]/g, '-');
-                    const mat = loadedData.matricula || '';
-                    filename = `Anecdotario - ${cat} - ${nom} - ${mat} - ${oriLabel}.pdf`;
+                    const mat = (loadedData.matricula || '').replace(/[\\\/]/g, '-');
+                    const tur = (loadedData.turno || 'TURNO').replace(/[\\\/]/g, '-');
+                    filename = `Anecdotario - ${tur} - ${cat} - ${mat} - ${nom} - ${oriLabel}.pdf`;
                 }
 
                 pdf.save(filename);

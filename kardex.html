@@ -404,6 +404,10 @@
             document.getElementById('capturaForm').addEventListener('submit', function(e) {
                 e.preventDefault(); 
                 
+                // ¿Pintar vacaciones? Si el usuario responde que NO, el formato
+                // ignorará los roles y las marcas y no pintará las vacaciones.
+                const pintarVacaciones = confirm('¿Quieres que se pinten las vacaciones en el calendario?');
+
                 const btn = document.getElementById('btn-guardar');
                 const oldTxt = btn.innerHTML;
                 btn.disabled = true;
@@ -433,7 +437,8 @@
                     marca1: document.getElementById('marca1').value,
                     marca2: document.getElementById('marca2').value,
                     marca3: document.getElementById('marca3').value,
-                    marca4: document.getElementById('marca4').value
+                    marca4: document.getElementById('marca4').value,
+                    pintarVacaciones: pintarVacaciones
                 };
 
                 localStorage.setItem('kardexDatos', JSON.stringify(datos));

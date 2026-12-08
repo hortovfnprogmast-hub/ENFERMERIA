@@ -270,7 +270,7 @@
                 
                 if(respuesta.success) {
                     mensajeDiv.style.color = "#188038";
-                    mensajeDiv.innerText = "¡Bienvenido! Redirigiendo...";
+                    mensajeDiv.innerText = "¡Bienvenido! Cargando catálogos...";
                     
                     localStorage.setItem('usuario', user); 
                     localStorage.setItem('privilegio', respuesta.privilegio);
@@ -287,9 +287,27 @@
                         console.error("Error al registrar en Firebase: ", error);
                     });
                     
-                    setTimeout(() => {
+                    // Precargar catálogos desde Firebase para que la lista de servicios
+                    // (y los demás catálogos) esté disponible desde el inicio de la sesión
+                    // en todas las páginas, sin tener que visitar antes cada catálogo.
+                    var catalogos = [
+                        { doc: 'servicios',      field: 'servicios',      key: 'serviciosHospital' },
+                        { doc: 'contrataciones', field: 'contrataciones', key: 'contratacionesHospital' },
+                        { doc: 'turnos',         field: 'turnos',         key: 'turnosHospital' },
+                        { doc: 'descansos',      field: 'descansos',      key: 'descansosHospital' }
+                    ];
+                    var precarga = catalogos.map(function (it) {
+                        return db.collection('configuracion').doc(it.doc).get().then(function (doc) {
+                            if (doc.exists && doc.data() && doc.data()[it.field]) {
+                                try { localStorage.setItem(it.key, JSON.stringify(doc.data()[it.field])); } catch (e) {}
+                            }
+                        }).catch(function (e) {});
+                    });
+                    // Redirigir tras cargar (máx. 2.5 s de seguridad por si la red es lenta)
+                    var seguro = new Promise(function (res) { setTimeout(res, 2500); });
+                    Promise.race([Promise.all(precarga), seguro]).then(function () {
                         window.location.href = "inicio.html";
-                    }, 1000);
+                    });
                 } else {
                     mensajeDiv.style.color = "#d93025";
                     mensajeDiv.innerText = respuesta.mensaje;

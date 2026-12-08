@@ -387,6 +387,15 @@
                     if (_contrSel) Catalogos.poblarSelect(_contrSel, Catalogos.contrataciones(), { vacio: null });
                 }
             }).catch(function (e) {});
+            // Mirror de servicios: la lista desplegable de servicios aparece aunque
+            // localStorage esté vacío, y se mantiene fresca si se editó el catálogo.
+            db.collection('configuracion').doc('servicios').get().then(function (doc) {
+                if (doc.exists && doc.data() && doc.data().servicios) {
+                    try { localStorage.setItem('serviciosHospital', JSON.stringify(doc.data().servicios)); } catch (e) {}
+                    Catalogos.poblarDatalist(document.getElementById('servicio1'), Catalogos.servicios());
+                    Catalogos.poblarDatalist(document.getElementById('servicio2'), Catalogos.servicios());
+                }
+            }).catch(function (e) {});
 
             document.getElementById('toggle-menu').addEventListener('click', () => {
                 document.getElementById('sidebar').classList.toggle('open');

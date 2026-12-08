@@ -826,6 +826,15 @@
                 }
             }).catch(function (e) {});
 
+            // Mirror de servicios: la lista del combo aparece sin visitar antes el catálogo,
+            // y se mantiene fresca si se editó "Servicios".
+            db.collection('configuracion').doc('servicios').get().then(function (doc) {
+                if (doc.exists && doc.data() && doc.data().servicios) {
+                    try { localStorage.setItem('serviciosHospital', JSON.stringify(doc.data().servicios)); } catch (e) {}
+                    llenarDatalistServicios();
+                }
+            }).catch(function (e) {});
+
             try {
                 const d = localStorage.getItem(DRAFT_KEY);
                 if (d) { workingHoja = JSON.parse(d); }

@@ -56,8 +56,20 @@
         .form-input, .form-select { width: 100%; padding: 10px 12px; background-color: var(--bg-color); border: 1px solid transparent; border-radius: 10px; font-size: 14px; color: var(--text-main); box-sizing: border-box; outline: none; transition: all 0.2s; font-family: inherit; }
         .form-input:focus, .form-select:focus { background-color: white; border-color: var(--primary-blue); box-shadow: 0 0 0 3px rgba(38,63,164,0.1); }
 
-        .turno-select { min-width: 140px; padding: 10px 12px; background-color: var(--bg-color); border: 1px solid var(--border-color); border-radius: 10px; font-size: 13px; font-weight: 700; color: var(--primary-blue); font-family: inherit; outline: none; cursor: pointer; box-sizing: border-box; transition: all 0.2s; }
+        .turno-select { min-width: 140px; padding: 10px 12px; height: 42px; background-color: var(--bg-color); border: 1px solid var(--border-color); border-radius: 10px; font-size: 13px; font-weight: 700; color: var(--primary-blue); font-family: inherit; outline: none; cursor: pointer; box-sizing: border-box; transition: all 0.2s; }
         .turno-select:focus { background-color: white; border-color: var(--primary-blue); box-shadow: 0 0 0 3px rgba(38,63,164,0.1); }
+        #btnCrearHoja { height: 42px; }
+
+        /* Combobox de servicio (input + flecha + panel desplegable) */
+        .servicio-combo { position: relative; }
+        .combo-wrap { position: relative; }
+        .combo-wrap .form-input { padding-right: 34px; }
+        .combo-arrow { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); background: transparent; border: none; cursor: pointer; font-size: 14px; color: var(--text-muted); padding: 6px 8px; line-height: 1; }
+        .combo-arrow:hover { color: var(--primary-blue); }
+        .combo-panel { position: absolute; top: calc(100% + 4px); left: 0; right: 0; max-height: 240px; overflow-y: auto; background: #fff; border: 1px solid var(--border-color); border-radius: 10px; box-shadow: 0 8px 20px rgba(0,0,0,0.14); z-index: 300; margin-top: 2px; }
+        .combo-item { padding: 9px 12px; font-size: 13px; cursor: pointer; color: var(--text-main); }
+        .combo-item:hover, .combo-item.active { background: var(--light-blue); color: var(--primary-blue); }
+        .combo-item.vacio { color: var(--text-muted); cursor: default; font-style: italic; }
 
         .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: flex-end; }
         .row > .form-group { flex: 1; min-width: 200px; }
@@ -164,15 +176,19 @@
                 <div class="form-card">
                     <h3 class="section-title"><i data-lucide="folder-plus"></i> Hoja por servicio</h3>
                     <div class="row">
-                        <div class="form-group">
+                        <div class="form-group servicio-combo">
                             <label class="form-label" for="servicioInput">Escribir o elegir servicio</label>
-                            <input type="text" class="form-input" id="servicioInput" list="dl-servicios" placeholder="Ej. PEDIATRÍA">
-                            <datalist id="dl-servicios"></datalist>
+                            <div class="combo-wrap">
+                                <input type="text" class="form-input" id="servicioInput" list="dl-servicios" placeholder="Ej. PEDIATRÍA" autocomplete="off">
+                                <datalist id="dl-servicios"></datalist>
+                                <button type="button" class="combo-arrow" id="btnServiciosArrow" tabindex="-1" aria-label="Ver servicios">&#9662;</button>
+                                <div class="combo-panel" id="comboPanel" role="listbox"></div>
+                            </div>
                         </div>
                         <button class="btn btn-primary" id="btnCrearHoja"><i data-lucide="plus"></i> Crear hoja</button>
                         <select class="turno-select" id="turnoHoja" title="Turno de la hoja (cambia el color del formato)">
-                            <option value="VESPERTINO">T. Vespertino</option>
                             <option value="MATUTINO">T. Matutino</option>
+                            <option value="VESPERTINO">T. Vespertino</option>
                             <option value="NOCTURNO">T. Nocturno</option>
                             <option value="JORNADA ACUMULADA">J. Acumulada</option>
                         </select>
@@ -269,6 +285,53 @@
             if (t.indexOf('JORNADA') >= 0 || t.indexOf('ACUMULADA') >= 0 || t === 'JA') return 'T. J.A.';
             return 'T. VESPERTINO';
         }
+
+        // ----- Firmas desde Datos Generales -----
+        function jefeEnfermeria() {
+            return String((generalData().jefe_enfermeras) || '').trim();
+        }
+        function subjefeEnfermeria(turno) {
+            const g = generalData();
+            const t = String(turno || '').toUpperCase();
+            if (t.indexOf('MATUTINO') >= 0) return String(g.subjefe_matutino || '').trim();
+            if (t.indexOf('NOCTURNO') >= 0) return String(g.enfermera_nocturno || '').trim();
+            if (t.indexOf('JORNADA') >= 0 || t.indexOf('ACUMULADA') >= 0 || t === 'JA') return String(g.subjefe_matutino || '').trim(); // JA: subjefe matutino
+            return String(g.enfermera_vespertino || '').trim(); // vespertino / default
+        }
+        function nombreFirma(valor, fallback) {
+            const v = String(valor || '').trim();
+            return v ? esc(v) : fallback;
+        }
+
+        // ----- Lista de servicios (catálogo + hojas guardadas + base de personal) -----
+        function serviciosDisponibles() {
+            const set = {};
+            try { Catalogos.servicios().forEach(function (s) { const v = String(s || '').trim().toUpperCase(); if (v) set[v] = true; }); } catch (e) {}
+            Object.keys(HOJAS).forEach(function (s) { const v = String(s || '').trim().toUpperCase(); if (v) set[v] = true; });
+            basePersonal().forEach(function (r) { const v = String(r.servicio || '').trim().toUpperCase(); if (v) set[v] = true; });
+            return Object.keys(set).sort();
+        }
+        function llenarDatalistServicios() {
+            const dl = document.getElementById('dl-servicios');
+            if (!dl) return;
+            dl.innerHTML = serviciosDisponibles().map(function (s) {
+                return '<option value="' + esc(s) + '"></option>';
+            }).join('');
+        }
+
+        // ----- Combobox: panel desplegable de servicios -----
+        function comboPanel() { return document.getElementById('comboPanel'); }
+        function llenarComboPanel(filtro) {
+            const panel = comboPanel(); if (!panel) return;
+            const f = String(filtro || '').toUpperCase();
+            const items = serviciosDisponibles().filter(function (s) { return !f || s.indexOf(f) >= 0; });
+            panel.innerHTML = items.length ? items.map(function (s) {
+                return '<div class="combo-item" data-val="' + esc(s) + '">' + esc(s) + '</div>';
+            }).join('') : '<div class="combo-item vacio">(sin servicios capturados)</div>';
+        }
+        function abrirCombo() { const p = comboPanel(); if (!p) return; llenarComboPanel(document.getElementById('servicioInput').value); p.style.display = 'block'; }
+        function cerrarCombo() { const p = comboPanel(); if (p) p.style.display = 'none'; }
+        function toggleCombo() { const p = comboPanel(); if (!p) return; if (p.style.display === 'block') cerrarCombo(); else abrirCombo(); }
         function categoriasDisponibles() {
             const set = {};
             basePersonal().forEach(function (r) { const c = String(r.categoria || '').trim().toUpperCase(); if (c) set[c] = true; });
@@ -385,7 +448,7 @@
                 return;
             }
             editor.style.display = 'block'; sinHoja.style.display = 'none';
-            workingHoja.turno = workingHoja.turno || 'VESPERTINO';
+            workingHoja.turno = workingHoja.turno || 'MATUTINO';
             const ts = document.getElementById('turnoHoja'); if (ts) ts.value = workingHoja.turno;
             document.getElementById('hojaActual').textContent = workingHoja.servicio;
             document.getElementById('ayudaCategorias').style.display = workingHoja.categorias.length ? 'none' : 'block';
@@ -426,8 +489,8 @@
 
             // Firmas y pie
             html += '<div class="firmas">'
-                + '<div class="firma-bloque"><div class="nombre">MTRA. ELSA ESTELA CRUZ SANTIAGO</div><div class="cargo">JEFATURA DE ENFERMERÍA</div></div>'
-                + '<div class="firma-bloque"><div class="nombre">LIC. LETICIA OLIVERA LOPEZ</div><div class="cargo">SUBJEFE DE ENFERMERÍA</div></div>'
+                + '<div class="firma-bloque"><div class="nombre">' + nombreFirma(jefeEnfermeria(), '(CAPTURAR EN DATOS GENERALES)') + '</div><div class="cargo">JEFATURA DE ENFERMERÍA</div></div>'
+                + '<div class="firma-bloque"><div class="nombre">' + nombreFirma(subjefeEnfermeria(workingHoja.turno), '(CAPTURAR EN DATOS GENERALES)') + '</div><div class="cargo">SUBJEFE DE ENFERMERÍA</div></div>'
                 + '</div>';
             html += '<div style="margin-top:6px;"><div class="direccion-wrap"><div class="direccion-texto">' + esc(direccionUnidad()) + '</div><div class="guinda-line"></div></div></div>';
 
@@ -532,6 +595,7 @@
         function renderChips() {
             const cont = document.getElementById('listaHojas');
             const nombres = Object.keys(HOJAS);
+            llenarDatalistServicios();
             if (!nombres.length) { cont.innerHTML = '<span class="help-line">Aún no has guardado hojas. Crea una y pulsa "Guardar".</span>'; return; }
             cont.innerHTML = nombres.map(function (s) {
                 const total = HOJAS[s].categorias.reduce(function (a, c) { return a + c.trabajadores.length; }, 0);
@@ -546,8 +610,8 @@
             nombre = String(nombre || '').trim().toUpperCase();
             if (!nombre) { showToast('Escribe el nombre del servicio', 'err'); return; }
             if (HOJAS[nombre]) { workingHoja = JSON.parse(JSON.stringify(HOJAS[nombre])); }
-            else { workingHoja = { servicio: nombre, anio: new Date().getFullYear(), turno: (document.getElementById('turnoHoja') || {}).value || 'VESPERTINO', categorias: [] }; }
-            workingHoja.turno = workingHoja.turno || 'VESPERTINO';
+            else { workingHoja = { servicio: nombre, anio: new Date().getFullYear(), turno: (document.getElementById('turnoHoja') || {}).value || 'MATUTINO', categorias: [] }; }
+            workingHoja.turno = workingHoja.turno || 'MATUTINO';
             saveDraft();
             renderFormato(); renderChips();
             document.getElementById('servicioInput').value = '';
@@ -657,7 +721,7 @@
 
         function buildStandaloneHTML(hoja) {
             const anio = hoja.anio || new Date().getFullYear();
-            const turno = hoja.turno || 'VESPERTINO';
+            const turno = hoja.turno || 'MATUTINO';
             const cats = hoja.categorias;
             const personalRowsHtml = cats.map(function (c) {
                 return '<div class="personal-row"><span>' + esc(c.categoria || '—') + ':</span><span>' + c.trabajadores.length + '</span></div>';
@@ -713,8 +777,8 @@
                 + '<div class="table-wrap">' + tablas + '</div>'
                 + '</div>'
                 + '<div class="bottom-section">'
-                  + '<div class="firmas"><div class="firma-bloque"><div class="nombre">MTRA. ELSA ESTELA CRUZ SANTIAGO</div><div class="cargo">JEFATURA DE ENFERMERÍA</div></div>'
-                  + '<div class="firma-bloque"><div class="nombre">LIC. LETICIA OLIVERA LOPEZ</div><div class="cargo">SUBJEFE DE ENFERMERÍA</div></div></div>'
+                  + '<div class="firmas"><div class="firma-bloque"><div class="nombre">' + nombreFirma(jefeEnfermeria(), '(CAPTURAR EN DATOS GENERALES)') + '</div><div class="cargo">JEFATURA DE ENFERMERÍA</div></div>'
+                  + '<div class="firma-bloque"><div class="nombre">' + nombreFirma(subjefeEnfermeria(turno), '(CAPTURAR EN DATOS GENERALES)') + '</div><div class="cargo">SUBJEFE DE ENFERMERÍA</div></div></div>'
                   + '<div class="footer-bar"><div class="direccion-wrap"><div class="direccion-texto">' + esc(direccionUnidad()) + '</div><div class="guinda-line"></div></div></div>'
                 + '</div></div></body></html>';
         }
@@ -745,9 +809,7 @@
                 document.getElementById('sidebar').classList.toggle('open');
             });
 
-            document.getElementById('dl-servicios').innerHTML = Catalogos.servicios().map(function (s) {
-                return '<option value="' + esc(s) + '"></option>';
-            }).join('');
+            llenarDatalistServicios();
 
             loadHojas();
             db.collection('formatoServicios').doc('hojas').get().then(function (doc) {
@@ -755,6 +817,14 @@
                     HOJAS = doc.data().hojas || {};
                     try { localStorage.setItem(HOJAS_KEY, JSON.stringify(HOJAS)); } catch (e) {}
                     renderChips();
+                }
+            }).catch(function (e) {});
+
+            // Mirror de Datos Generales (Firebase -> localStorage) para firmas y dirección
+            db.collection('configuracion').doc('datos_generales').get().then(function (doc) {
+                if (doc.exists && doc.data()) {
+                    try { localStorage.setItem('datosGenerales', JSON.stringify(doc.data())); } catch (e) {}
+                    if (workingHoja) renderFormato();
                 }
             }).catch(function (e) {});
 
@@ -772,13 +842,44 @@
             document.getElementById('servicioInput').addEventListener('keydown', function (e) {
                 if (e.key === 'Enter') { e.preventDefault(); document.getElementById('btnCrearHoja').click(); }
             });
+
+            // Combobox de servicios: flecha para ver todos + filtrado del panel
+            (function () {
+                const comboInput = document.getElementById('servicioInput');
+                const comboArrow = document.getElementById('btnServiciosArrow');
+                const panel = comboPanel();
+                if (comboArrow) comboArrow.addEventListener('click', function (e) {
+                    e.preventDefault(); toggleCombo(); comboInput.focus();
+                });
+                if (comboInput && panel) comboInput.addEventListener('input', function () {
+                    if (panel.style.display === 'block') llenarComboPanel(this.value);
+                });
+                if (panel) panel.addEventListener('mousedown', function (e) {
+                    const item = e.target.closest('.combo-item'); if (!item || item.classList.contains('vacio')) return;
+                    e.preventDefault();
+                    comboInput.value = item.getAttribute('data-val');
+                    panel.style.display = 'none';
+                    comboInput.focus();
+                });
+                document.addEventListener('click', function (e) {
+                    if (!panel || panel.style.display !== 'block') return;
+                    if (!e.target.closest('.servicio-combo')) panel.style.display = 'none';
+                });
+                document.addEventListener('keydown', function (e) {
+                    if (e.key === 'Escape' && panel) panel.style.display = 'none';
+                });
+            })();
             document.getElementById('turnoHoja').addEventListener('change', function () {
                 if (!workingHoja) { return; }
-                workingHoja.turno = this.value || 'VESPERTINO';
+                workingHoja.turno = this.value || 'MATUTINO';
                 const fc = document.getElementById('formatoContent');
                 fc.style.setProperty('--turno-bg', colorTurno(workingHoja.turno));
                 const footer = fc.querySelector('.personal-footer > span');
                 if (footer) footer.textContent = turnoCorto(workingHoja.turno);
+                // Actualizar firma del subjefe según el turno
+                const nombres = fc.querySelectorAll('.firma-bloque .nombre');
+                const sj = subjefeEnfermeria(workingHoja.turno);
+                if (nombres[1]) nombres[1].textContent = sj ? sj : '(CAPTURAR EN DATOS GENERALES)';
                 saveDraft();
             });
             document.getElementById('btnAgregarCat').addEventListener('click', agregarCat);

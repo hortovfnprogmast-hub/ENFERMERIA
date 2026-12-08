@@ -360,8 +360,8 @@
   <div class="turno-control">
     <label>Turno:</label>
     <select id="turnoHoja" onchange="cambiarTurno(this.value)">
-      <option value="VESPERTINO">Vespertino</option>
       <option value="MATUTINO">Matutino</option>
+      <option value="VESPERTINO">Vespertino</option>
       <option value="NOCTURNO">Nocturno</option>
       <option value="JORNADA ACUMULADA">J. Acumulada</option>
     </select>
@@ -827,11 +827,11 @@
       <!-- FIRMAS -->
       <div class="firmas">
         <div class="firma-bloque">
-          <div class="nombre">MTRA. ELSA ESTELA CRUZ SANTIAGO</div>
+          <div class="nombre firma-jefe">MTRA. ELSA ESTELA CRUZ SANTIAGO</div>
           <div class="cargo">JEFATURA DE ENFERMERÍA</div>
         </div>
         <div class="firma-bloque">
-          <div class="nombre">LIC. LETICIA OLIVERA LOPEZ</div>
+          <div class="nombre firma-subjefe">LIC. LETICIA OLIVERA LOPEZ</div>
           <div class="cargo">SUBJEFE DE ENFERMERÍA</div>
         </div>
       </div>
@@ -866,7 +866,35 @@
       document.documentElement.style.setProperty('--turno-bg', colorTurno(v));
       var f = document.querySelector('.personal-footer > span');
       if (f) f.textContent = turnoCorto(v);
+      actualizarFirmas(v);
     }
+    // ----- Firmas desde Datos Generales -----
+    function generalData() {
+      try { return JSON.parse(localStorage.getItem('datosGenerales')) || {}; } catch (e) { return {}; }
+    }
+    function jefeEnfermeria() {
+      return String(generalData().jefe_enfermeras || '').trim();
+    }
+    function subjefeEnfermeria(turno) {
+      var g = generalData();
+      var t = String(turno || '').toUpperCase();
+      if (t.indexOf('MATUTINO') >= 0) return String(g.subjefe_matutino || '').trim();
+      if (t.indexOf('NOCTURNO') >= 0) return String(g.enfermera_nocturno || '').trim();
+      if (t.indexOf('JORNADA') >= 0 || t.indexOf('ACUMULADA') >= 0 || t === 'JA') return String(g.subjefe_matutino || '').trim();
+      return String(g.enfermera_vespertino || '').trim();
+    }
+    function nomFirma(valor) { var v = String(valor || '').trim(); return v ? v : '(CAPTURAR EN DATOS GENERALES)'; }
+    function actualizarFirmas(turno) {
+      var j = document.querySelector('.firma-bloque .nombre.firma-jefe');
+      var s = document.querySelector('.firma-bloque .nombre.firma-subjefe');
+      if (j) j.textContent = nomFirma(jefeEnfermeria());
+      if (s) s.textContent = nomFirma(subjefeEnfermeria(turno));
+    }
+    // Inicializar con el turno seleccionado por defecto (Matutino)
+    (function () {
+      var sel = document.getElementById('turnoHoja');
+      cambiarTurno(sel ? sel.value : 'MATUTINO');
+    })();
   </script>
 </body>
 </html>

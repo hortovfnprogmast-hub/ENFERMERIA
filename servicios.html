@@ -19,6 +19,7 @@
             --primary-blue: #112A49; --light-blue: #eef2ff; --bg-color: #f8fafc;
             --text-main: #1e293b; --text-muted: #64748b; --border-color: #e2e8f0;
             --danger: #dc2626; --success: #10b981; --warning: #f59e0b;
+            --turno-bg: #e6edd8;
         }
         * { box-sizing: border-box; }
         body { margin: 0; font-family: 'Inter', sans-serif; background-color: var(--bg-color); display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
@@ -55,6 +56,9 @@
         .form-input, .form-select { width: 100%; padding: 10px 12px; background-color: var(--bg-color); border: 1px solid transparent; border-radius: 10px; font-size: 14px; color: var(--text-main); box-sizing: border-box; outline: none; transition: all 0.2s; font-family: inherit; }
         .form-input:focus, .form-select:focus { background-color: white; border-color: var(--primary-blue); box-shadow: 0 0 0 3px rgba(38,63,164,0.1); }
 
+        .turno-select { min-width: 140px; padding: 10px 12px; background-color: var(--bg-color); border: 1px solid var(--border-color); border-radius: 10px; font-size: 13px; font-weight: 700; color: var(--primary-blue); font-family: inherit; outline: none; cursor: pointer; box-sizing: border-box; transition: all 0.2s; }
+        .turno-select:focus { background-color: white; border-color: var(--primary-blue); box-shadow: 0 0 0 3px rgba(38,63,164,0.1); }
+
         .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: flex-end; }
         .row > .form-group { flex: 1; min-width: 200px; }
 
@@ -88,7 +92,7 @@
         .header-center { text-align: center; line-height: 1.28; font-size: 10.5px; color: #222; justify-self: center; margin-top: 6px; }
         .header-center .org-line { font-weight: 500; }
         .header-center .hospital-line { font-weight: 700; white-space: nowrap; }
-        .personal-box { width: 100%; border: 1px solid #000; background-color: #eef3e6; padding: 4px 6px; font-size: 9.5px; line-height: 1.32; }
+        .personal-box { width: 100%; border: 1px solid #000; background-color: var(--turno-bg); padding: 4px 6px; font-size: 9.5px; line-height: 1.32; }
         .personal-box .box-title { text-align: center; font-weight: bold; font-size: 10px; }
         .personal-box .box-subtitle { text-align: center; font-weight: bold; margin-bottom: 2px; }
         .personal-row { display: flex; justify-content: space-between; }
@@ -101,10 +105,10 @@
         table.plantilla { width: 100%; border-collapse: collapse; font-size: 10px; table-layout: fixed; }
         .spacer-row { height: 8px; }
         table.plantilla th, table.plantilla td { border: 1px solid #000; padding: 2px 3px; text-align: center; vertical-align: middle; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-        table.plantilla thead th { background-color: #e6edd8; font-weight: bold; font-size: 9.5px; line-height: 1.12; }
+        table.plantilla thead th { background-color: var(--turno-bg); font-weight: bold; font-size: 9.5px; line-height: 1.12; }
         table.plantilla thead th.bg-blanco { background-color: #fff; }
         .th-antiguedad { font-size: 8.5px !important; padding: 2px 1px !important; }
-        .cat-row td { background-color: #e6edd8; font-weight: bold; font-size: 10px; padding: 3px 6px; text-align: center; }
+        .cat-row td { background-color: var(--turno-bg); font-weight: bold; font-size: 10px; padding: 3px 6px; text-align: center; }
         .text-left { text-align: left !important; padding-left: 5px !important; }
         .bold-num { font-weight: bold; }
         .desc-verde { background-color: #1b8a5a; color: #fff; font-weight: bold; }
@@ -166,6 +170,12 @@
                             <datalist id="dl-servicios"></datalist>
                         </div>
                         <button class="btn btn-primary" id="btnCrearHoja"><i data-lucide="plus"></i> Crear hoja</button>
+                        <select class="turno-select" id="turnoHoja" title="Turno de la hoja (cambia el color del formato)">
+                            <option value="VESPERTINO">T. Vespertino</option>
+                            <option value="MATUTINO">T. Matutino</option>
+                            <option value="NOCTURNO">T. Nocturno</option>
+                            <option value="JORNADA ACUMULADA">J. Acumulada</option>
+                        </select>
                     </div>
                     <div id="listaHojas" class="chips"></div>
                 </div>
@@ -231,6 +241,33 @@
         // ----- Base de datos de personal -----
         function basePersonal() {
             try { return JSON.parse(localStorage.getItem('baseDatosPersonal')) || []; } catch (e) { return []; }
+        }
+
+        // ----- Datos generales (dirección de la unidad) -----
+        const DIR_DEFAULT = 'AV. FORTUNA 101 MAGDALENA DE LAS SALINAS, GUSTAVO A. MADERO, CDMX. CP. 07760  Tel: (55) 57473500 EXT 25535 25536';
+        function generalData() {
+            try { return JSON.parse(localStorage.getItem('datosGenerales')) || {}; } catch (e) { return {}; }
+        }
+        function direccionUnidad() {
+            const d = generalData().direccion_unidad;
+            const s = String(d == null ? '' : d).trim();
+            return s ? s : DIR_DEFAULT;
+        }
+
+        // ----- Turno de la hoja -> color del formato -----
+        function colorTurno(turno) {
+            const t = String(turno || '').toUpperCase();
+            if (t.indexOf('MATUTINO') >= 0) return '#D3E2F2';
+            if (t.indexOf('NOCTURNO') >= 0) return '#F2D5D5';
+            if (t.indexOf('JORNADA') >= 0 || t.indexOf('ACUMULADA') >= 0 || t === 'JA') return '#D3E2F2'; // mismo caso que matutino
+            return '#e6edd8'; // vespertino / por defecto (verde actual)
+        }
+        function turnoCorto(turno) {
+            const t = String(turno || '').toUpperCase();
+            if (t.indexOf('MATUTINO') >= 0) return 'T. MATUTINO';
+            if (t.indexOf('NOCTURNO') >= 0) return 'T. NOCTURNO';
+            if (t.indexOf('JORNADA') >= 0 || t.indexOf('ACUMULADA') >= 0 || t === 'JA') return 'T. J.A.';
+            return 'T. VESPERTINO';
         }
         function categoriasDisponibles() {
             const set = {};
@@ -348,6 +385,8 @@
                 return;
             }
             editor.style.display = 'block'; sinHoja.style.display = 'none';
+            workingHoja.turno = workingHoja.turno || 'VESPERTINO';
+            const ts = document.getElementById('turnoHoja'); if (ts) ts.value = workingHoja.turno;
             document.getElementById('hojaActual').textContent = workingHoja.servicio;
             document.getElementById('ayudaCategorias').style.display = workingHoja.categorias.length ? 'none' : 'block';
 
@@ -368,7 +407,7 @@
                   + '<div class="box-title">DEPARTAMENTO: ENFERMERIA</div>'
                   + '<div class="box-subtitle">PERSONAL ASIGNADO</div>'
                   + '<div id="personalRows"></div>'
-                  + '<div class="personal-footer"><span>T. VESPERTINO</span><span><span style="color:#7a1c24; font-size:9.5px;">AÑO</span> '
+                  + '<div class="personal-footer"><span>' + turnoCorto(workingHoja.turno) + '</span><span><span style="color:#7a1c24; font-size:9.5px;">AÑO</span> '
                   + '<input class="anio-num" id="anioInput" value="' + esc(workingHoja.anio || new Date().getFullYear()) + '"></span></div>'
                 + '</div>'
             + '</div>';
@@ -390,11 +429,12 @@
                 + '<div class="firma-bloque"><div class="nombre">MTRA. ELSA ESTELA CRUZ SANTIAGO</div><div class="cargo">JEFATURA DE ENFERMERÍA</div></div>'
                 + '<div class="firma-bloque"><div class="nombre">LIC. LETICIA OLIVERA LOPEZ</div><div class="cargo">SUBJEFE DE ENFERMERÍA</div></div>'
                 + '</div>';
-            html += '<div style="margin-top:6px;"><div class="direccion-wrap"><div class="direccion-texto">AV. FORTUNA 101 MAGDALENA DE LAS SALINAS, GUSTAVO A .MADERO, CDMX. CP. 07760 &nbsp; Tel: (55) 57473500 EXT 25535 25536</div><div class="guinda-line"></div></div></div>';
+            html += '<div style="margin-top:6px;"><div class="direccion-wrap"><div class="direccion-texto">' + esc(direccionUnidad()) + '</div><div class="guinda-line"></div></div></div>';
 
             html += buildDatalists();
 
             document.getElementById('formatoContent').innerHTML = html;
+            document.getElementById('formatoContent').style.setProperty('--turno-bg', colorTurno(workingHoja.turno));
             actualizarResumen();
             lucide.createIcons();
         }
@@ -506,7 +546,8 @@
             nombre = String(nombre || '').trim().toUpperCase();
             if (!nombre) { showToast('Escribe el nombre del servicio', 'err'); return; }
             if (HOJAS[nombre]) { workingHoja = JSON.parse(JSON.stringify(HOJAS[nombre])); }
-            else { workingHoja = { servicio: nombre, anio: new Date().getFullYear(), categorias: [] }; }
+            else { workingHoja = { servicio: nombre, anio: new Date().getFullYear(), turno: (document.getElementById('turnoHoja') || {}).value || 'VESPERTINO', categorias: [] }; }
+            workingHoja.turno = workingHoja.turno || 'VESPERTINO';
             saveDraft();
             renderFormato(); renderChips();
             document.getElementById('servicioInput').value = '';
@@ -616,6 +657,7 @@
 
         function buildStandaloneHTML(hoja) {
             const anio = hoja.anio || new Date().getFullYear();
+            const turno = hoja.turno || 'VESPERTINO';
             const cats = hoja.categorias;
             const personalRowsHtml = cats.map(function (c) {
                 return '<div class="personal-row"><span>' + esc(c.categoria || '—') + ':</span><span>' + c.trabajadores.length + '</span></div>';
@@ -648,7 +690,7 @@
 
             return '<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">'
                 + '<title>Plantilla por Servicio - ' + esc(hoja.servicio) + '</title>'
-                + '<style>' + STANDALONE_CSS + '</style></head><body>'
+                + '<style>:root{--turno-bg:' + colorTurno(turno) + ';}' + STANDALONE_CSS + '</style></head><body>'
                 + '<div class="page"><div class="sheet-content">'
                 + '<div class="header-top">'
                   + '<div class="logo-slot">LOGOTIPO<br>SUPERIOR IZQUIERDO</div>'
@@ -663,7 +705,7 @@
                     + '<div class="box-title">DEPARTAMENTO: ENFERMERIA</div>'
                     + '<div class="box-subtitle">PERSONAL ASIGNADO</div>'
                     + personalRowsHtml
-                    + '<div class="personal-footer"><span>T. VESPERTINO</span><span><span class="anio-label">AÑO</span> <span class="anio-num">'+anio+'</span></span></div>'
+                    + '<div class="personal-footer"><span>'+turnoCorto(turno)+'</span><span><span class="anio-label">AÑO</span> <span class="anio-num">'+anio+'</span></span></div>'
                   + '</div>'
                 + '</div>'
                 + '<div class="servicio-bar"><span class="label">SERVICIO:</span> '+esc(hoja.servicio)+'</div>'
@@ -673,7 +715,7 @@
                 + '<div class="bottom-section">'
                   + '<div class="firmas"><div class="firma-bloque"><div class="nombre">MTRA. ELSA ESTELA CRUZ SANTIAGO</div><div class="cargo">JEFATURA DE ENFERMERÍA</div></div>'
                   + '<div class="firma-bloque"><div class="nombre">LIC. LETICIA OLIVERA LOPEZ</div><div class="cargo">SUBJEFE DE ENFERMERÍA</div></div></div>'
-                  + '<div class="footer-bar"><div class="direccion-wrap"><div class="direccion-texto">AV. FORTUNA 101 MAGDALENA DE LAS SALINAS, GUSTAVO A .MADERO, CDMX. CP. 07760 &nbsp; Tel: (55) 57473500 EXT 25535 25536</div><div class="guinda-line"></div></div></div>'
+                  + '<div class="footer-bar"><div class="direccion-wrap"><div class="direccion-texto">' + esc(direccionUnidad()) + '</div><div class="guinda-line"></div></div></div>'
                 + '</div></div></body></html>';
         }
 
@@ -683,10 +725,10 @@
             + '.header-top{display:grid;grid-template-columns:140px 1fr 230px;gap:12px;align-items:start;width:100%}'
             + '.logo-slot{width:140px;height:62px;border:1px dashed #999;display:flex;align-items:center;justify-content:center;font-size:9px;color:#666;text-align:center;background:#fafafa;align-self:center}'
             + '.header-center{text-align:center;line-height:1.28;font-size:10.5px;color:#222;justify-self:center;margin-top:28px}.header-center .org-line{font-weight:500}.header-center .hospital-line{font-weight:700;white-space:nowrap}'
-            + '.personal-box{width:100%;border:1px solid #000;background-color:#eef3e6;padding:4px 6px;font-size:9.5px;line-height:1.32;margin-top:28px}.personal-box .box-title{text-align:center;font-weight:bold;font-size:10px}.personal-box .box-subtitle{text-align:center;font-weight:bold;margin-bottom:2px}.personal-row{display:flex;justify-content:space-between}.personal-footer{display:flex;justify-content:space-between;align-items:baseline;margin-top:3px;font-weight:bold;font-size:10px}.personal-footer .anio-label{color:#7a1c24;font-size:9.5px}.personal-footer .anio-num{color:#7a1c24;font-size:11px}'
+            + '.personal-box{width:100%;border:1px solid #000;background-color:var(--turno-bg);padding:4px 6px;font-size:9.5px;line-height:1.32;margin-top:28px}.personal-box .box-title{text-align:center;font-weight:bold;font-size:10px}.personal-box .box-subtitle{text-align:center;font-weight:bold;margin-bottom:2px}.personal-row{display:flex;justify-content:space-between}.personal-footer{display:flex;justify-content:space-between;align-items:baseline;margin-top:3px;font-weight:bold;font-size:10px}.personal-footer .anio-label{color:#7a1c24;font-size:9.5px}.personal-footer .anio-num{color:#7a1c24;font-size:11px}'
             + '.servicio-bar{margin-top:-22px;margin-bottom:2px;font-size:11.5px;font-weight:bold;text-align:left;width:100%}.servicio-bar .label{font-weight:600}'
             + '.plantilla-title{text-align:center;font-size:13.5px;font-weight:bold;letter-spacing:.3px;margin-bottom:8px;width:100%}'
-            + 'table.plantilla{width:100%;border-collapse:collapse;font-size:10px;table-layout:fixed}.spacer-row{height:11px}table.plantilla th,table.plantilla td{border:1px solid #000;padding:2px 3px;text-align:center;vertical-align:middle;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}table.plantilla thead th{background-color:#e6edd8;font-weight:bold;font-size:9.5px;line-height:1.12}table.plantilla thead th.bg-blanco{background-color:#fff}.th-antiguedad{font-size:8.5px!important;padding:2px 1px!important}.cat-row td{background-color:#e6edd8;font-weight:bold;font-size:10px;padding:2.5px 6px;text-align:center}.text-left{text-align:left!important;padding-left:5px!important}.bold-num{font-weight:bold}.desc-verde{background-color:#1b8a5a;color:#fff;font-weight:bold}table.plantilla tr.total-row td{border:none;font-weight:bold;padding-top:2px;padding-bottom:1px}.total-row td.total-descansos-label{text-align:center;padding-left:5px}table.plantilla tr.total-row td.total-box{border:1px solid #000;background-color:#fff;font-size:10px}'
+            + 'table.plantilla{width:100%;border-collapse:collapse;font-size:10px;table-layout:fixed}.spacer-row{height:11px}table.plantilla th,table.plantilla td{border:1px solid #000;padding:2px 3px;text-align:center;vertical-align:middle;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}table.plantilla thead th{background-color:var(--turno-bg);font-weight:bold;font-size:9.5px;line-height:1.12}table.plantilla thead th.bg-blanco{background-color:#fff}.th-antiguedad{font-size:8.5px!important;padding:2px 1px!important}.cat-row td{background-color:var(--turno-bg);font-weight:bold;font-size:10px;padding:2.5px 6px;text-align:center}.text-left{text-align:left!important;padding-left:5px!important}.bold-num{font-weight:bold}.desc-verde{background-color:#1b8a5a;color:#fff;font-weight:bold}table.plantilla tr.total-row td{border:none;font-weight:bold;padding-top:2px;padding-bottom:1px}.total-row td.total-descansos-label{text-align:center;padding-left:5px}table.plantilla tr.total-row td.total-box{border:1px solid #000;background-color:#fff;font-size:10px}'
             + '.bottom-section{width:960px;margin:0 auto}.firmas{display:flex;justify-content:space-around;margin-top:26px;margin-bottom:10px;text-align:center;font-size:9.5px;line-height:1.35}.firma-bloque .nombre{font-weight:bold;text-decoration:underline;text-transform:uppercase}.firma-bloque .cargo{font-size:9px;color:#222}.footer-bar{display:flex;justify-content:center;margin-top:6px}.direccion-wrap{width:100%;max-width:920px;margin:0 auto;text-align:center}.direccion-texto{color:#7a1c24;font-size:9px;margin-bottom:3px}.guinda-line{height:4.5px;background-color:#7a1c24;width:100%}'
             + '@media print{@page{size:letter landscape;margin:6mm}body{background:#fff;padding:0}.page{width:100%;min-height:auto;box-shadow:none;padding:0}.logo-slot{border:none;background:transparent}}';
 
@@ -729,6 +771,15 @@
             });
             document.getElementById('servicioInput').addEventListener('keydown', function (e) {
                 if (e.key === 'Enter') { e.preventDefault(); document.getElementById('btnCrearHoja').click(); }
+            });
+            document.getElementById('turnoHoja').addEventListener('change', function () {
+                if (!workingHoja) { return; }
+                workingHoja.turno = this.value || 'VESPERTINO';
+                const fc = document.getElementById('formatoContent');
+                fc.style.setProperty('--turno-bg', colorTurno(workingHoja.turno));
+                const footer = fc.querySelector('.personal-footer > span');
+                if (footer) footer.textContent = turnoCorto(workingHoja.turno);
+                saveDraft();
             });
             document.getElementById('btnAgregarCat').addEventListener('click', agregarCat);
             document.getElementById('btnGuardar').addEventListener('click', guardarHoja);

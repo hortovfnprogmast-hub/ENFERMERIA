@@ -5,6 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Plantilla por Servicio - IMSS</title>
   <style>
+    :root { --turno-bg: #e6edd8; }
+    .turno-control { position: fixed; top: 10px; right: 12px; z-index: 100; display: flex; align-items: center; gap: 6px; background: #fff; border: 1px solid #ccc; border-radius: 8px; padding: 6px 10px; font-family: Arial, Helvetica, sans-serif; font-size: 12px; box-shadow: 0 2px 6px rgba(0,0,0,0.12); }
+    .turno-control label { font-weight: 700; color: #112A49; }
+    .turno-control select { padding: 4px 8px; border: 1px solid #ccc; border-radius: 6px; font-size: 12px; font-weight: 700; color: #112A49; cursor: pointer; outline: none; background: #fff; }
     *, *::before, *::after {
       box-sizing: border-box;
       margin: 0;
@@ -90,7 +94,7 @@
     .personal-box {
       width: 100%;
       border: 1px solid #000;
-      background-color: #eef3e6;
+      background-color: var(--turno-bg);
       padding: 4px 6px;
       font-size: 9.5px;
       line-height: 1.32;
@@ -184,7 +188,7 @@
     }
 
     table.plantilla thead th {
-      background-color: #e6edd8;
+      background-color: var(--turno-bg);
       font-weight: bold;
       font-size: 9.5px;
       line-height: 1.12;
@@ -200,7 +204,7 @@
     }
 
     .cat-row td {
-      background-color: #e6edd8;
+      background-color: var(--turno-bg);
       font-weight: bold;
       font-size: 10px;
       padding: 2.5px 6px;
@@ -353,6 +357,15 @@
   </style>
 </head>
 <body>
+  <div class="turno-control">
+    <label>Turno:</label>
+    <select id="turnoHoja" onchange="cambiarTurno(this.value)">
+      <option value="VESPERTINO">Vespertino</option>
+      <option value="MATUTINO">Matutino</option>
+      <option value="NOCTURNO">Nocturno</option>
+      <option value="JORNADA ACUMULADA">J. Acumulada</option>
+    </select>
+  </div>
   <div class="page">
     <div class="sheet-content">
       <!-- ENCABEZADO -->
@@ -834,5 +847,26 @@
       </div>
     </div>
   </div>
+  <script>
+    function colorTurno(turno) {
+      var t = String(turno || '').toUpperCase();
+      if (t.indexOf('MATUTINO') >= 0) return '#D3E2F2';
+      if (t.indexOf('NOCTURNO') >= 0) return '#F2D5D5';
+      if (t.indexOf('JORNADA') >= 0 || t.indexOf('ACUMULADA') >= 0 || t === 'JA') return '#D3E2F2';
+      return '#e6edd8';
+    }
+    function turnoCorto(turno) {
+      var t = String(turno || '').toUpperCase();
+      if (t.indexOf('MATUTINO') >= 0) return 'T. MATUTINO';
+      if (t.indexOf('NOCTURNO') >= 0) return 'T. NOCTURNO';
+      if (t.indexOf('JORNADA') >= 0 || t.indexOf('ACUMULADA') >= 0 || t === 'JA') return 'T. J.A.';
+      return 'T. VESPERTINO';
+    }
+    function cambiarTurno(v) {
+      document.documentElement.style.setProperty('--turno-bg', colorTurno(v));
+      var f = document.querySelector('.personal-footer > span');
+      if (f) f.textContent = turnoCorto(v);
+    }
+  </script>
 </body>
 </html>

@@ -114,6 +114,11 @@
                         </div>
                     </div>
 
+                    <div class="form-group">
+                        <label class="form-label">Dirección de la Unidad / Hospital</label>
+                        <textarea class="form-input" id="direccion_unidad" name="direccion_unidad" rows="2" style="resize:vertical; min-height:60px; line-height:1.4;">AV. FORTUNA 101 MAGDALENA DE LAS SALINAS, GUSTAVO A. MADERO, CDMX. CP. 07760  Tel: (55) 57473500 EXT 25535 25536</textarea>
+                    </div>
+
                     <h3 class="section-title" style="margin-top: 20px;"><i data-lucide="users"></i> Personal de Enfermería</h3>
                     
                     <div class="form-group">
@@ -186,21 +191,28 @@
                 document.getElementById('sidebar').classList.toggle('open'); 
             });
 
-            // Cargar datos guardados de Firebase
+            // Cargar datos guardados (Firebase con respaldo en localStorage)
+            const DIR_DEFAULT = 'AV. FORTUNA 101 MAGDALENA DE LAS SALINAS, GUSTAVO A. MADERO, CDMX. CP. 07760  Tel: (55) 57473500 EXT 25535 25536';
+            function aplicarDatosGenerales(data) {
+                data = data || {};
+                document.getElementById('unidad').value = data.unidad || '';
+                document.getElementById('delegacion').value = data.delegacion || '';
+                document.getElementById('encabezado1').value = data.encabezado1 || 'DIRECCIÓN DE PRESTACIONES MÉDICAS';
+                document.getElementById('encabezado2').value = data.encabezado2 || 'COORDINACION DE UNIDADES MÉDICAS DE ALTA ESPECIALIDAD';
+                document.getElementById('direccion_unidad').value = data.direccion_unidad || DIR_DEFAULT;
+                document.getElementById('jefe_enfermeras').value = data.jefe_enfermeras || '';
+                document.getElementById('subjefe_matutino').value = data.subjefe_matutino || '';
+                document.getElementById('enfermera_vespertino').value = data.enfermera_vespertino || '';
+                document.getElementById('enfermera_nocturno').value = data.enfermera_nocturno || '';
+            }
+            function datosLocales() {
+                try { return JSON.parse(localStorage.getItem('datosGenerales')) || {}; } catch (e) { return {}; }
+            }
             db.collection('configuracion').doc('datos_generales').get().then(doc => {
-                if(doc.exists) {
-                    const data = doc.data();
-                    document.getElementById('unidad').value = data.unidad || '';
-                    document.getElementById('delegacion').value = data.delegacion || '';
-                    document.getElementById('encabezado1').value = data.encabezado1 || 'DIRECCIÓN DE PRESTACIONES MÉDICAS';
-                    document.getElementById('encabezado2').value = data.encabezado2 || 'COORDINACION DE UNIDADES MÉDICAS DE ALTA ESPECIALIDAD';
-                    document.getElementById('jefe_enfermeras').value = data.jefe_enfermeras || '';
-                    document.getElementById('subjefe_matutino').value = data.subjefe_matutino || '';
-                    document.getElementById('enfermera_vespertino').value = data.enfermera_vespertino || '';
-                    document.getElementById('enfermera_nocturno').value = data.enfermera_nocturno || '';
-                }
+                aplicarDatosGenerales(doc.exists ? doc.data() : datosLocales());
             }).catch(error => {
                 console.error("Error al cargar datos: ", error);
+                aplicarDatosGenerales(datosLocales());
             });
 
             // Guardar datos en Firebase
@@ -218,11 +230,14 @@
                     delegacion: document.getElementById('delegacion').value.toUpperCase(),
                     encabezado1: document.getElementById('encabezado1').value.toUpperCase(),
                     encabezado2: document.getElementById('encabezado2').value.toUpperCase(),
+                    direccion_unidad: document.getElementById('direccion_unidad').value.trim(),
                     jefe_enfermeras: document.getElementById('jefe_enfermeras').value.toUpperCase(),
                     subjefe_matutino: document.getElementById('subjefe_matutino').value.toUpperCase(),
                     enfermera_vespertino: document.getElementById('enfermera_vespertino').value.toUpperCase(),
                     enfermera_nocturno: document.getElementById('enfermera_nocturno').value.toUpperCase()
                 };
+                // Espejo en localStorage para que el formato por servicio lea la dirección sin Firebase
+                try { localStorage.setItem('datosGenerales', JSON.stringify(datos)); } catch (e) {}
 
                 db.collection('configuracion').doc('datos_generales').set(datos)
                 .then(() => {
@@ -245,6 +260,7 @@
             document.getElementById('capturaForm').reset();
             document.getElementById('encabezado1').value = "DIRECCIÓN DE PRESTACIONES MÉDICAS";
             document.getElementById('encabezado2').value = "COORDINACION DE UNIDADES MÉDICAS DE ALTA ESPECIALIDAD";
+            document.getElementById('direccion_unidad').value = "AV. FORTUNA 101 MAGDALENA DE LAS SALINAS, GUSTAVO A. MADERO, CDMX. CP. 07760  Tel: (55) 57473500 EXT 25535 25536";
             window.scrollTo({ top: 0, behavior: 'smooth' });
         }
     </script>

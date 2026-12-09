@@ -724,7 +724,7 @@
                     const nom = (loadedData.nombre || 'SIN_NOMBRE').replace(/[\\\/]/g, '-');
                     const mat = (loadedData.matricula || '').replace(/[\\\/]/g, '-');
                     const tur = (loadedData.turno || 'TURNO').replace(/[\\\/]/g, '-');
-                    filename = `Anecdotario - ${tur} - ${cat} - ${mat} - ${nom} - ${oriLabel}.pdf`;
+                    filename = (`Anecdotario - ${tur} - ${cat} - ${mat} - ${nom} - ${oriLabel}.pdf`).toUpperCase();
                 }
 
                 pdf.save(filename);

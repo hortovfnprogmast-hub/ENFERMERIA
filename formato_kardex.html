@@ -1038,7 +1038,7 @@
 
             let filename = 'Kardex_Vacacional_2027.pdf';
             if (loadedData && loadedData.nombre) {
-                filename = `Kardex - ${loadedData.turno || 'TURNO'} - ${loadedData.categoria || 'CAT'} - ${loadedData.matricula || ''} - ${loadedData.nombre}.pdf`;
+                filename = (`Kardex - ${loadedData.turno || 'TURNO'} - ${loadedData.categoria || 'CAT'} - ${loadedData.matricula || ''} - ${loadedData.nombre}.pdf`).toUpperCase();
             }
 
             pdf.save(filename);

@@ -178,13 +178,14 @@
                             <colgroup>
                                 <col style="width: 44px;">
                                 <col style="width: 78px;">
+                                <col style="width: 70px;">   <!-- TIPO DE PLAZA (movido a columna 3) -->
                                 <col style="width: 88px;">
                                 <col style="width: 360px;">  <!-- NOMBRE: igual que CATEGORÍA -->
                                 <col style="width: 360px;">  <!-- CATEGORÍA -->
                                 <col style="width: 120px;">  <!-- CATEGORÍA CORTA: 1/3 del tamaño de CATEGORÍA -->
                                 <col style="width: 94px;">   <!-- DESCANSOS -1/3 (140 -> 94) -->
-                                <col style="width: 276px;">  <!-- HORARIO TURNO x3 (92 -> 276) -->
-                                <col style="width: 70px;">   <!-- TIPO DE PLAZA -10% (78 -> 70) -->
+                                <col style="width: 276px;">  <!-- HORARIO (mismo ancho que la columna HORARIO TURNO original) -->
+                                <col style="width: 94px;">   <!-- TURNO (mismo ancho que DESCANSOS) -->
                                 <col style="width: 105px;">  <!-- FECHA DE INGRESO -20% (131 -> 105) -->
                                 <col style="width: 55px;">   <!-- AÑOS -10% -->
                                 <col style="width: 55px;">   <!-- QNAS. -10% -->
@@ -206,13 +207,14 @@
                                 <tr>
                                     <th rowspan="2" class="col-num-h">#</th>
                                     <th rowspan="2">PLAZA</th>
+                                    <th rowspan="2" class="wrap">TIPO DE PLAZA</th>
                                     <th rowspan="2">MATRÍCULA</th>
                                     <th rowspan="2">NOMBRE</th>
                                     <th rowspan="2">CATEGORÍA</th>
                                     <th rowspan="2" class="wrap">CATEGORÍA CORTA</th>
                                     <th rowspan="2">DESCANSOS</th>
-                                    <th rowspan="2">HORARIO TURNO</th>
-                                    <th rowspan="2" class="wrap">TIPO DE PLAZA</th>
+                                    <th rowspan="2">HORARIO</th>
+                                    <th rowspan="2">TURNO</th>
                                     <th rowspan="2" class="wrap">FECHA DE INGRESO</th>
                                     <th colspan="3" class="group">ANTIGÜEDAD</th>
                                     <th colspan="8" class="group">VACACIONES</th>
@@ -277,20 +279,20 @@
         //  aquí se refleja automáticamente.
         // ============================================================
         const FIELDS = [
-            'plaza','matricula','nombre','categoria','categoria_corta','descansos','horario_turno','tipo_plaza','fecha_ingreso',
+            'plaza','tipo_plaza','matricula','nombre','categoria','categoria_corta','descansos','horario','turno','fecha_ingreso',
             'antig_anios','antig_quincenas','antig_dias',
             'vac_r1','vac_m1','vac_r2','vac_m2','vac_r3','vac_m3','vac_r4','vac_m4',
             'curp','servicio1','servicio2','tipo_contratacion'
         ];
 
         const CSV_HEADER = [
-            'PLAZA','MATRICULA','NOMBRE','CATEGORIA','CATEGORIA CORTA','DESCANSOS','HORARIO TURNO','TIPO DE PLAZA','FECHA DE INGRESO',
+            'PLAZA','TIPO DE PLAZA','MATRICULA','NOMBRE','CATEGORIA','CATEGORIA CORTA','DESCANSOS','HORARIO','TURNO','FECHA DE INGRESO',
             'AÑOS','QUINCENAS','DIAS','R1','M1','R2','M2','R3','M3','R4','M4',
             'CURP','SERVICIO 1','SERVICIO 2','TIPO DE CONTRATACION'
         ];
 
         const CSV_SAMPLE = [
-            '15659','99360450','COLIN GALICIA WILMA PATRICIA','ENFERMERA ESPECIALISTA','ENF. ESP.','SAB-DOM','VESPERTINO','A0','2020-01-15',
+            '15659','A0','99360450','COLIN GALICIA WILMA PATRICIA','ENFERMERA ESPECIALISTA','ENF. ESP.','SAB-DOM','13:00-21:00','VESPERTINO','2020-01-15',
             '6','72','0','13','2','23','3','-','-','-','-',
             'COGA800415MDFLRN09','PEDIATRIA MEDICA','URGENCIAS','BASE'
         ];
@@ -428,7 +430,7 @@
         function render() {
             const q = (document.getElementById('searchInput').value || '').trim().toLowerCase();
             const turno = (document.getElementById('filtroTurno') || {}).value || 'todos';
-            const porTurno = (turno === 'todos') ? DATA : DATA.filter(r => String(r.horario_turno || '').toUpperCase().indexOf(turno.toUpperCase()) >= 0);
+            const porTurno = (turno === 'todos') ? DATA : DATA.filter(r => String(r.turno || '').toUpperCase().indexOf(turno.toUpperCase()) >= 0);
             const list = q ? porTurno.filter(r => FIELDS.some(f => String(r[f]).toLowerCase().indexOf(q) >= 0) || cortaEfectiva(r).toLowerCase().indexOf(q) >= 0) : porTurno;
             const tbody = document.getElementById('db-tbody');
             const empty = document.getElementById('empty-state');
@@ -491,6 +493,14 @@
             try {
                 const raw = localStorage.getItem(STORAGE_KEY);
                 if (raw) { DATA = JSON.parse(raw) || []; }
+                // Migración: separar el antiguo campo "horario_turno" en "horario" + "turno"
+                DATA.forEach(r => {
+                    if (r.horario_turno !== undefined && r.turno === undefined) {
+                        r.turno = r.horario_turno;
+                        r.horario = r.horario || '';
+                        delete r.horario_turno;
+                    }
+                });
             } catch (e) { DATA = []; }
         }
 

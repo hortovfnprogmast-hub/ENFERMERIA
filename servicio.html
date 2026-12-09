@@ -104,7 +104,7 @@
             <div class="container">
                 <div class="page-header">
                     <h1>Control de Servicios</h1>
-                    <p>Registra aquí los 40 servicios del hospital. Presiona el botón "Editar" para poder escribir en la tabla.</p>
+                    <p>Registra aquí los 50 servicios del hospital. Presiona el botón "Editar" para poder escribir en la tabla.</p>
                 </div>
 
                 <div class="form-card">
@@ -157,12 +157,12 @@
         document.getElementById('user-initial').innerText = nombreUsuario.charAt(0).toUpperCase();
 
         // ============================================================
-        //  LISTADO DE SERVICIOS DEL HOSPITAL (1 a 40)
-        //  Se guarda en localStorage 'serviciosHospital' (array de 40)
+        //  LISTADO DE SERVICIOS DEL HOSPITAL (1 a 50)
+        //  Se guarda en localStorage 'serviciosHospital' (array de 50)
         //  y en Firebase (configuracion/servicios) como respaldo.
         // ============================================================
         const SERVICIOS_KEY = 'serviciosHospital';
-        const TOTAL = 40;
+        const TOTAL = 50;
         const SIN_ASIGNAR = 'Sin asignar';
 
         let SERVICIOS = new Array(TOTAL).fill('');
@@ -232,7 +232,7 @@
                 document.getElementById('sidebar').classList.toggle('open');
             });
 
-            // Cargar listado local y construir la tabla 1-40
+            // Cargar listado local y construir la tabla 1-50
             loadServicios();
             buildTable();
 

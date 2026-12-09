@@ -75,6 +75,59 @@
         .btn-guardar:hover { background: #1a2a6e; }
         .btn-cancelar { background: white; color: var(--text-main); border: 1px solid var(--border-color); padding: 16px; border-radius: 10px; font-weight: 700; font-size: 16px; cursor: pointer; flex: 1; display: flex; align-items: center; justify-content: center; gap: 8px; transition: 0.2s; }
         .btn-cancelar:hover { background: var(--bg-color); }
+    
+        /* ===== Modal Kardex en blanco / con vacaciones ===== */
+        .modal-overlay {
+            position: fixed; inset: 0; background: rgba(15,23,42,0.55);
+            display: flex; align-items: center; justify-content: center;
+            z-index: 2000; padding: 16px;
+            opacity: 0; visibility: hidden; transition: opacity 0.2s, visibility 0.2s;
+        }
+        .modal-overlay.open { opacity: 1; visibility: visible; }
+        .modal-card {
+            background: #fff; border-radius: 16px; padding: 26px;
+            width: 100%; max-width: 460px; box-shadow: 0 20px 50px rgba(0,0,0,0.3);
+            transform: translateY(12px) scale(0.98); transition: transform 0.2s;
+        }
+        .modal-overlay.open .modal-card { transform: translateY(0) scale(1); }
+        .modal-head h2 { margin: 0 0 4px; font-size: 20px; font-weight: 800; color: var(--primary-blue); }
+        .modal-head p { margin: 0 0 18px; font-size: 14px; color: var(--text-muted); }
+        .kardex-options { display: flex; flex-direction: column; gap: 12px; margin-bottom: 22px; }
+        .kardex-card {
+            display: flex; align-items: center; gap: 14px; padding: 14px 16px;
+            border: 2px solid var(--border-color); border-radius: 12px; cursor: pointer;
+            background: var(--bg-color); transition: border-color 0.15s, background 0.15s;
+        }
+        .kardex-card:hover { border-color: #94a3b8; }
+        .kardex-card.selected { border-color: var(--primary-blue); background: var(--light-blue); }
+        .kardex-icon {
+            width: 40px; height: 40px; border-radius: 10px; background: var(--primary-blue);
+            color: #fff; display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+        }
+        .kardex-icon svg { width: 22px; height: 22px; }
+        .kardex-info { flex: 1; }
+        .kardex-name { font-size: 16px; font-weight: 700; color: var(--text-main); }
+        .kardex-desc { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+        .kardex-check {
+            width: 24px; height: 24px; border-radius: 50%; background: var(--primary-blue);
+            color: #fff; display: none; align-items: center; justify-content: center; flex-shrink: 0;
+        }
+        .kardex-check svg { width: 16px; height: 16px; }
+        .kardex-card.selected .kardex-check { display: flex; }
+        .modal-actions { display: flex; gap: 12px; }
+        .btn-modal-cancel {
+            flex: 1; background: #fff; color: var(--text-main); border: 1px solid var(--border-color);
+            padding: 13px; border-radius: 10px; font-weight: 700; font-size: 15px; cursor: pointer;
+            display: flex; align-items: center; justify-content: center; gap: 8px; transition: 0.2s;
+        }
+        .btn-modal-cancel:hover { background: var(--bg-color); }
+        .btn-modal-accept {
+            flex: 1; background: var(--primary-blue); color: #fff; border: none;
+            padding: 13px; border-radius: 10px; font-weight: 700; font-size: 15px; cursor: pointer;
+            display: flex; align-items: center; justify-content: center; gap: 8px; transition: 0.2s;
+        }
+        .btn-modal-accept:hover { background: #1e3a8a; }
+        .btn-modal-accept:disabled { opacity: 0.6; cursor: not-allowed; }
     </style>
 </head>
 <body>
@@ -404,16 +457,6 @@
             document.getElementById('capturaForm').addEventListener('submit', function(e) {
                 e.preventDefault(); 
                 
-                // ¿Pintar vacaciones? Si el usuario responde que NO, el formato
-                // ignorará los roles y las marcas y no pintará las vacaciones.
-                const pintarVacaciones = confirm('¿Quieres que se pinten las vacaciones en el calendario?');
-
-                const btn = document.getElementById('btn-guardar');
-                const oldTxt = btn.innerHTML;
-                btn.disabled = true;
-                btn.innerHTML = '<i data-lucide="loader-2" class="animate-spin"></i> Guardando...';
-                lucide.createIcons();
-
                 const antiguedadFormateada = `${document.getElementById('ant_anios').value} - ${document.getElementById('ant_quincenas').value} - ${document.getElementById('ant_dias').value}`;
 
                 const datos = {
@@ -437,27 +480,73 @@
                     marca1: document.getElementById('marca1').value,
                     marca2: document.getElementById('marca2').value,
                     marca3: document.getElementById('marca3').value,
-                    marca4: document.getElementById('marca4').value,
-                    pintarVacaciones: pintarVacaciones
+                    marca4: document.getElementById('marca4').value
                 };
 
-                localStorage.setItem('kardexDatos', JSON.stringify(datos));
-                
-                db.collection('kardex').doc('datosTrabajador').set(datos)
-                .then(() => {
-                    setTimeout(() => {
-                        window.location.href = 'formato_kardex.html'; 
-                    }, 500);
-                })
-                .catch(error => {
-                    console.error("Error guardando en Firebase:", error);
-                    alert("Ocurrió un error al guardar en la base de datos.");
-                    btn.disabled = false;
-                    btn.innerHTML = oldTxt;
-                    lucide.createIcons();
-                });
+                // El modal pregunta si el kardex va en blanco o con vacaciones.
+                abrirModalKardex(datos);
             });
         });
+
+        // ============================================================
+        //  MODAL: Kardex en blanco / Kardex con vacaciones
+        //  Sustituye al confirm() anterior. "En blanco" ignora roles y
+        //  marcas (no pinta vacaciones); "Con vacaciones" los toma en cuenta.
+        // ============================================================
+        let pendingKardex = null;
+        let selectedMode = null;
+
+        function abrirModalKardex(datos) {
+            pendingKardex = datos;
+            selectedMode = null;
+            document.querySelectorAll('.kardex-card').forEach(c => c.classList.remove('selected'));
+            const btnAc = document.getElementById('btnAceptarKardex');
+            btnAc.disabled = true;
+            btnAc.innerHTML = '<i data-lucide="check"></i> Aceptar';
+            lucide.createIcons();
+            document.getElementById('modalKardex').classList.add('open');
+        }
+        function cerrarModalKardex() {
+            document.getElementById('modalKardex').classList.remove('open');
+        }
+        function selectKardex(mode) {
+            selectedMode = mode;
+            document.querySelectorAll('.kardex-card').forEach(c => c.classList.toggle('selected', c.dataset.mode === mode));
+            document.getElementById('btnAceptarKardex').disabled = false;
+        }
+        function confirmarKardex() {
+            if (!selectedMode || !pendingKardex) return;
+            const datos = pendingKardex;
+            datos.pintarVacaciones = (selectedMode === 'vacaciones');
+
+            const btnAc = document.getElementById('btnAceptarKardex');
+            btnAc.disabled = true;
+            btnAc.innerHTML = '<i data-lucide="loader-2" class="animate-spin"></i> Generando...';
+            const btn = document.getElementById('btn-guardar');
+            const oldTxt = btn.innerHTML;
+            btn.disabled = true;
+            btn.innerHTML = '<i data-lucide="loader-2" class="animate-spin"></i> Generando...';
+            lucide.createIcons();
+
+            localStorage.setItem('kardexDatos', JSON.stringify(datos));
+
+            db.collection('kardex').doc('datosTrabajador').set(datos)
+            .then(() => {
+                setTimeout(() => {
+                    window.location.href = 'formato_kardex.html';
+                }, 500);
+            })
+            .catch(error => {
+                console.error("Error guardando en Firebase:", error);
+                alert("Ocurrió un error al guardar en la base de datos.");
+                btn.disabled = false;
+                btn.innerHTML = oldTxt;
+                btnAc.disabled = false;
+                btnAc.innerHTML = '<i data-lucide="check"></i> Aceptar';
+                cerrarModalKardex();
+                lucide.createIcons();
+            });
+        }
 
         function limpiarFormulario() {
             document.getElementById('capturaForm').reset();
@@ -474,5 +563,81 @@
             window.scrollTo({ top: 0, behavior: 'smooth' });
         }
     </script>
+
+    <!-- Modal: Kardex en blanco / con vacaciones -->
+    <div class="modal-overlay" id="modalKardex" onclick="cerrarModalKardex()">
+        <div class="modal-card" onclick="event.stopPropagation()">
+            <div class="modal-head">
+                <h2>Kardex</h2>
+                <p>¿Cómo quieres generar el kardex? Selecciona una opción y pulsa Aceptar.</p>
+            </div>
+            <div class="kardex-options">
+                <div class="kardex-card" data-mode="blanco" onclick="selectKardex('blanco')">
+                    <div class="kardex-icon"><i data-lucide="file"></i></div>
+                    <div class="kardex-info">
+                        <div class="kardex-name">Kardex en blanco</div>
+                        <div class="kardex-desc">No toma en cuenta roles ni marcas · sin vacaciones pintadas</div>
+                    </div>
+                    <span class="kardex-check"><i data-lucide="check"></i></span>
+                </div>
+                <div class="kardex-card" data-mode="vacaciones" onclick="selectKardex('vacaciones')">
+                    <div class="kardex-icon"><i data-lucide="calendar-check"></i></div>
+                    <div class="kardex-info">
+                        <div class="kardex-name">Kardex con vacaciones</div>
+                        <div class="kardex-desc">Toma en cuenta roles y marcas · pinta las vacaciones</div>
+                    </div>
+                    <span class="kardex-check"><i data-lucide="check"></i></span>
+                </div>
+            </div>
+            <div class="modal-actions">
+                <button type="button" class="btn-modal-cancel" onclick="cerrarModalKardex()"><i data-lucide="x"></i> Cancelar</button>
+                <button type="button" class="btn-modal-accept" id="btnAceptarKardex" onclick="confirmarKardex()" disabled><i data-lucide="check"></i> Aceptar</button>
+            </div>
+        </div>
+    </div>
+<script>
+// BUSCARV: al ingresar matrícula o plaza, autocompleta desde la base de datos local.
+(function () {
+    function buscar(campo, valor) {
+        valor = (valor || '').trim().toUpperCase();
+        if (!valor) return null;
+        var datos = [];
+        try { datos = JSON.parse(localStorage.getItem('baseDatosPersonal') || '[]'); } catch (e) { datos = []; }
+        return datos.find(function (r) { return String(r[campo] || '').trim().toUpperCase() === valor; }) || null;
+    }
+    function setVal(id, val) { var el = document.getElementById(id); if (el) el.value = (val != null ? String(val) : ''); }
+    function autocompletar(r) {
+        setVal('nombre', r.nombre);
+        setVal('matricula', r.matricula);
+        setVal('plaza', r.plaza);
+        setVal('categoria', r.categoria);
+        setVal('curp', r.curp);
+        setVal('servicio1', r.servicio1);
+        setVal('servicio2', r.servicio2);
+        setVal('fingreso', r.fecha_ingreso);
+        setVal('contratacion', r.tipo_contratacion);
+        setVal('ant_anios', r.antig_anios);
+        setVal('ant_quincenas', r.antig_quincenas);
+        setVal('ant_dias', r.antig_dias);
+        setVal('rol1', r.vac_r1); setVal('marca1', r.vac_m1);
+        setVal('rol2', r.vac_r2); setVal('marca2', r.vac_m2);
+        setVal('rol3', r.vac_r3); setVal('marca3', r.vac_m3);
+        setVal('rol4', r.vac_r4); setVal('marca4', r.vac_m4);
+        setVal('descansos', r.descansos);
+        setVal('turno', r.turno || r.horario_turno);
+    }
+    function enlazar(campo) {
+        var el = document.getElementById(campo);
+        if (!el) return;
+        el.addEventListener('change', function () {
+            var r = buscar(campo, el.value);
+            if (r) autocompletar(r);
+        });
+    }
+    enlazar('matricula');
+    enlazar('plaza');
+})();
+</script>
+
 </body>
 </html> 

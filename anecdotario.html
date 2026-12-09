@@ -382,5 +382,37 @@
         }
     </script>
 
+<script>
+// BUSCARV: al ingresar matrícula o plaza, autocompleta desde la base de datos local.
+(function () {
+    function buscar(campo, valor) {
+        valor = (valor || '').trim().toUpperCase();
+        if (!valor) return null;
+        var datos = [];
+        try { datos = JSON.parse(localStorage.getItem('baseDatosPersonal') || '[]'); } catch (e) { datos = []; }
+        return datos.find(function (r) { return String(r[campo] || '').trim().toUpperCase() === valor; }) || null;
+    }
+    function setVal(id, val) { var el = document.getElementById(id); if (el) el.value = (val != null ? String(val) : ''); }
+    function autocompletar(r) {
+        setVal('nombre', r.nombre);
+        setVal('matricula', r.matricula);
+        setVal('plaza', r.plaza);
+        setVal('categoria', r.categoria);
+        setVal('curp', r.curp);
+        setVal('turno', r.turno || r.horario_turno);
+    }
+    function enlazar(campo) {
+        var el = document.getElementById(campo);
+        if (!el) return;
+        el.addEventListener('change', function () {
+            var r = buscar(campo, el.value);
+            if (r) autocompletar(r);
+        });
+    }
+    enlazar('matricula');
+    enlazar('plaza');
+})();
+</script>
+
 </body>
 </html>

@@ -106,7 +106,7 @@
         table.db-table tbody tr:hover td.col-num { background: #e0e7ff; }
 
         td.text-left { text-align: left !important; padding-left: 8px !important; }
-        td.vac-cell { color: var(--green-imss); font-weight: 700; }
+        td.vac-cell { font-weight: 700; }
         td.mono { font-family: 'Courier New', monospace; letter-spacing: 0.3px; }
 
         /* Empty state */
@@ -140,8 +140,8 @@
         table.db-table tbody tr:hover td.col-accion { background: #eef3fb; }
         .btn-accion {
             display: inline-flex; align-items: center; justify-content: center;
-            width: 34px; height: 30px; padding: 0; border: none; border-radius: 7px;
-            background: var(--primary-blue); color: #fff; cursor: pointer; font-size: 15px;
+            width: auto; min-width: 72px; padding: 6px 6px; border: none; border-radius: 7px;
+            background: var(--primary-blue); color: #fff; cursor: pointer; font-size: 11px; font-weight: 700; white-space: nowrap;
             transition: background 0.15s;
         }
         .btn-accion:hover { background: #1e3a8a; }
@@ -193,6 +193,9 @@
                     <!-- Filtro automático por turno: matutino, vespertino o nocturno -->
                     <select id="filtroTurno" class="turno-select" title="Filtrar por turno">
                         <option value="todos">Todos los turnos</option>
+                    </select>
+                    <select id="filtroCatCorta" class="turno-select" title="Filtrar por categoría corta">
+                        <option value="todas">Todas las categorías</option>
                     </select>
                     <div class="btn-group" style="width:100%; margin-top:4px; gap:6px;">
                         <div style="display:flex; flex-wrap:wrap; gap:6px;">
@@ -401,6 +404,24 @@
             sel.value = existe ? actual : 'todos';
         }
 
+        // Llena el <select> de filtro con "Todas" + las categorías cortas presentes en la base
+        function cargarCatCortas() {
+            const sel = document.getElementById('filtroCatCorta');
+            if (!sel) return;
+            const actual = (sel && sel.value) || 'todas';
+            const cats = [];
+            const seen = {};
+            DATA.forEach(r => {
+                const c = String(cortaEfectiva(r) || '').trim();
+                if (c && !seen[c.toUpperCase()]) { seen[c.toUpperCase()] = true; cats.push(c); }
+            });
+            cats.sort((a, b) => a.localeCompare(b, 'es'));
+            sel.innerHTML = '<option value="todas">Todas las categorías</option>' +
+                cats.map(c => '<option value="' + esc(c) + '">' + esc(c) + '</option>').join('');
+            const existe = actual === 'todas' || cats.some(c => c.toUpperCase() === actual.toUpperCase());
+            sel.value = existe ? actual : 'todas';
+        }
+
         // ---- Utilidades ----
         function esc(s) {
             return String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -416,7 +437,7 @@
             if (f === 'tipo_plaza') return 'wrap-cell sticky-col c2';
             if (f === 'plaza') return 'sticky-col c1';
             if (f.indexOf('vac_') === 0) return 'vac-cell';
-            if (f === 'curp') return 'mono';
+            if (f === 'curp') return '';
             if (f === 'categoria_corta') return 'wrap-cell';
             return '';
         }
@@ -486,10 +507,13 @@
 
         // ---- Render de la tabla ----
         function render() {
+            cargarCatCortas();
             const q = (document.getElementById('searchInput').value || '').trim().toLowerCase();
             const turno = (document.getElementById('filtroTurno') || {}).value || 'todos';
+            const catCorta = (document.getElementById('filtroCatCorta') || {}).value || 'todas';
             const porTurno = (turno === 'todos') ? DATA : DATA.filter(r => String(r.turno || '').toUpperCase().indexOf(turno.toUpperCase()) >= 0);
-            const list = q ? porTurno.filter(r => FIELDS.some(f => String(r[f]).toLowerCase().indexOf(q) >= 0) || cortaEfectiva(r).toLowerCase().indexOf(q) >= 0) : porTurno;
+            const porCat = (catCorta === 'todas') ? porTurno : porTurno.filter(r => cortaEfectiva(r).toUpperCase() === catCorta.toUpperCase());
+            const list = q ? porCat.filter(r => FIELDS.some(f => String(r[f]).toLowerCase().indexOf(q) >= 0) || cortaEfectiva(r).toLowerCase().indexOf(q) >= 0) : porCat;
             const tbody = document.getElementById('db-tbody');
             const empty = document.getElementById('empty-state');
             const counter = document.getElementById('result-count');
@@ -614,6 +638,7 @@
             // Buscador: filtra al escribir
             document.getElementById('searchInput').addEventListener('input', render);
             document.getElementById('filtroTurno').addEventListener('change', render);
+            document.getElementById('filtroCatCorta').addEventListener('change', render);
 
             // Botones
             const fileInput = document.getElementById('csvFile');
@@ -641,19 +666,52 @@
         //  GENERACIÓN DE PDF DESDE LA BASE DE DATOS (por fila y masivo)
         // ============================================================
         function accionesHTML(idx) {
-            return '<td class="col-accion"><button class="btn-accion" title="Kardex en blanco" onclick="generarPDFPorFila('+idx+',\'kardex-blanco\')">⬇</button></td>'
-                 + '<td class="col-accion"><button class="btn-accion ac-outline" title="Kardex con vacaciones" onclick="generarPDFPorFila('+idx+',\'kardex-vacaciones\')">⬇</button></td>'
-                 + '<td class="col-accion"><button class="btn-accion" title="Anecdotario horizontal" onclick="generarPDFPorFila('+idx+',\'anecdotario-h\')">⬇</button></td>'
-                 + '<td class="col-accion"><button class="btn-accion ac-outline" title="Anecdotario vertical" onclick="generarPDFPorFila('+idx+',\'anecdotario-v\')">⬇</button></td>'
-                 + '<td class="col-accion"><button class="btn-accion" title="Plantilla por servicio" onclick="generarPDFPorFila('+idx+',\'plantilla\')">⬇</button></td>';
+            return '<td class="col-accion"><button class="btn-accion" title="Kardex en blanco" onclick="generarPDFPorFila('+idx+',\'kardex-blanco\')">Descargar KB</button></td>'
+                 + '<td class="col-accion"><button class="btn-accion ac-outline" title="Kardex con vacaciones" onclick="generarPDFPorFila('+idx+',\'kardex-vacaciones\')">Descargar KV</button></td>'
+                 + '<td class="col-accion"><button class="btn-accion" title="Anecdotario horizontal" onclick="generarPDFPorFila('+idx+',\'anecdotario-h\')">Descargar AH</button></td>'
+                 + '<td class="col-accion"><button class="btn-accion ac-outline" title="Anecdotario vertical" onclick="generarPDFPorFila('+idx+',\'anecdotario-v\')">Descargar AV</button></td>'
+                 + '<td class="col-accion"><button class="btn-accion" title="Plantilla por servicio" onclick="generarPDFPorFila('+idx+',\'plantilla\')">Descargar PXS</button></td>';
+        }
+        // Descripción del tipo de plaza (número de la BD + catálogo tipo_de_plaza.html)
+        function descTipoPlaza(valor) {
+            var v = String(valor == null ? '' : valor).trim();
+            if (!v) return '';
+            var cat = [];
+            try { cat = JSON.parse(localStorage.getItem('tiposPlazaHospital') || '[]') || []; } catch (e) { cat = []; }
+            var n = parseInt(v, 10);
+            if (!isNaN(n) && n >= 1 && n <= cat.length) {
+                var d = String(cat[n - 1] || '').trim();
+                if (d) return n + ' - ' + d;
+            }
+            return v;
+        }
+        // Antigüedad efectiva como texto "AA - QQ - DD": normaliza a 2 dígitos y, si falta,
+        // calcula desde la fecha de ingreso (para que años y días no queden en blanco).
+        function antigEfectivaStr(r) {
+            function pad2(v) { var n = parseInt(String(v == null ? '' : v).trim(), 10); return isNaN(n) ? '' : (n < 10 ? '0' + n : '' + n); }
+            var aa = pad2(r.antig_anios), qq = pad2(r.antig_quincenas), dd = pad2(r.antig_dias);
+            if ((!aa || !qq || !dd) && r.fecha_ingreso) {
+                var s = String(r.fecha_ingreso).trim(), ing = null;
+                var m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})$/);
+                if (m) { var d = parseInt(m[1],10), mo = parseInt(m[2],10), y = parseInt(m[3],10); if (y < 100) y += 2000; ing = new Date(y, mo-1, d); }
+                else { var dt = new Date(s); if (!isNaN(dt.getTime())) ing = dt; }
+                if (ing) {
+                    var diff = (Date.now() - ing.getTime()) / 86400000;
+                    if (diff >= 0) {
+                        var anos = Math.floor(diff / 365), rem = diff - anos * 365, qnas = Math.floor(rem / 15), dias = Math.floor(rem - qnas * 15);
+                        if (!aa) aa = pad2(anos); if (!qq) qq = pad2(qnas); if (!dd) dd = pad2(dias);
+                    }
+                }
+            }
+            return (aa || '00') + ' - ' + (qq || '00') + ' - ' + (dd || '00');
         }
         function mapearKardex(r, pintarVacaciones) {
             return {
-                nombre: r.nombre || '', matricula: r.matricula || '', categoria: r.categoria || '',
-                plaza: r.plaza || '', cc: '', turno: r.turno || '', descansos: r.descansos || '',
+                nombre: r.nombre || '', matricula: r.matricula || '', categoria: cortaEfectiva(r),
+                plaza: r.plaza || '', cc: descTipoPlaza(r.tipo_plaza), turno: r.turno || '', descansos: r.descansos || '',
                 curp: r.curp || '', servicio1: r.servicio1 || '', servicio2: r.servicio2 || '',
                 fingreso: r.fecha_ingreso || '',
-                antiguedad: (r.antig_anios || '0') + ' - ' + (r.antig_quincenas || '0') + ' - ' + (r.antig_dias || '0'),
+                antiguedad: antigEfectivaStr(r),
                 contratacion: r.tipo_contratacion || '',
                 rol1: r.vac_r1 || '', rol2: r.vac_r2 || '', rol3: r.vac_r3 || '', rol4: r.vac_r4 || '',
                 marca1: r.vac_m1 || '', marca2: r.vac_m2 || '', marca3: r.vac_m3 || '', marca4: r.vac_m4 || '',

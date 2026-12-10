@@ -390,6 +390,7 @@
                 matricula: String(w.matricula || ''), nombre: String(w.nombre || '').toUpperCase(),
                 anos: a.anos, qnas: a.qnas, dias: a.dias,
                 descanso: String(w.descansos || '').toUpperCase(),
+                categoria: String(w.categoria || '').toUpperCase(),
                 vac: vac, sustituto: ''
             };
         }
@@ -509,12 +510,13 @@
             }).join('');
 
             let filas = cat.trabajadores.map(function (w, i) { return renderFila(idx, i, w); }).join('');
-            filas += renderFila(idx, cat.trabajadores.length, null); // fila vacía para capturar
+            if (cat._capturing !== false) filas += renderFila(idx, cat.trabajadores.length, null); // fila vacía para capturar
             filas += renderTotal(idx);
 
             return '<div class="cat-head-bar">'
                 + '<select class="cat-select-bar sel-cat" data-idx="' + idx + '">' + opts + '</select>'
                 + '<button class="btn btn-danger btn-sm btn-remove-cat" data-idx="' + idx + '"><i data-lucide="x"></i> Quitar categoría</button>'
+                + '<button class="btn btn-primary btn-sm btn-add-trab" data-idx="' + idx + '"><i data-lucide="user-plus"></i> Agregar trabajador</button>'
                 + '<span class="cat-count" style="font-size:11px; color:var(--text-muted);">' + cat.trabajadores.length + ' trabajador(es)</span>'
                 + '</div>'
                 + '<table class="plantilla" data-cat="' + idx + '">'
@@ -582,12 +584,12 @@
             if (!tabla) return;
             const cat = workingHoja.categorias[idx];
             let filas = cat.trabajadores.map(function (w, i) { return renderFila(idx, i, w); }).join('');
-            filas += renderFila(idx, cat.trabajadores.length, null);
+            if (cat._capturing !== false) filas += renderFila(idx, cat.trabajadores.length, null);
             filas += renderTotal(idx);
             tabla.querySelector('tbody').innerHTML = '<tr class="cat-row"><td colspan="23">' + esc(cat.categoria || '— Categoría sin nombre —') + '</td></tr>' + filas;
             actualizarResumen();
             const headBar = tabla.previousElementSibling;
-            if (headBar) { const span = headBar.querySelector('.cat-count'); if (span) span.textContent = cat.trabajadores.length + ' trabajador(es)'; }
+            if (headBar) { const span = headBar.querySelector('.cat-count'); if (span) span.textContent = cat.trabajadores.length + ' trabajador(es)'; const sel = headBar.querySelector('.sel-cat'); if (sel) sel.value = cat.categoria || ''; }
         }
 
         // ===== Chips de hojas guardadas =====
@@ -623,7 +625,8 @@
                     descanso: r.descansos || '', sustituto: ''
                 });
             });
-            var categorias = Object.keys(grupos).map(function (cat) { return { categoria: cat, trabajadores: grupos[cat] }; });
+            var categorias = Object.keys(grupos).map(function (cat) { return { categoria: cat, trabajadores: grupos[cat], _capturing: false }; });
+            categorias.forEach(function (c) { sortTrabajadores(c.trabajadores); });
             workingHoja = { servicio: servicio, anio: new Date().getFullYear(), turno: turno || 'MATUTINO', categorias: categorias };
             return true;
         }
@@ -631,7 +634,7 @@
             nombre = String(nombre || '').trim().toUpperCase();
             if (!nombre) { showToast('Escribe el nombre del servicio', 'err'); return; }
             if (HOJAS[nombre]) { workingHoja = JSON.parse(JSON.stringify(HOJAS[nombre])); }
-            else { workingHoja = { servicio: nombre, anio: new Date().getFullYear(), turno: (document.getElementById('turnoHoja') || {}).value || 'MATUTINO', categorias: [] }; }
+            else { workingHoja = { servicio: nombre, anio: new Date().getFullYear(), turno: (document.getElementById('turnoHoja') || {}).value || 'MATUTINO', categorias: [{ categoria: '', trabajadores: [], _capturing: true }] }; }
             workingHoja.turno = workingHoja.turno || 'MATUTINO';
             saveDraft();
             renderFormato(); renderChips();
@@ -666,10 +669,32 @@
             if (workingHoja && workingHoja.servicio === serv) { workingHoja = null; clearDraft(); renderFormato(); }
             renderChips();
         }
+        // E3: ordena los trabajadores de una categoría por antigüedad descendente
+        // (primero años, luego quincenas, luego días).
+        function sortTrabajadores(arr) {
+            arr.sort(function (a, b) {
+                var aa = parseInt(a.anos || '0', 10), ba = parseInt(b.anos || '0', 10);
+                if (aa !== ba) return ba - aa;
+                var aq = parseInt(a.qnas || '0', 10), bq = parseInt(b.qnas || '0', 10);
+                if (aq !== bq) return bq - aq;
+                var ad = parseInt(a.dias || '0', 10), bd = parseInt(b.dias || '0', 10);
+                return bd - ad;
+            });
+        }
+        // E2: muestra una fila en blanco para capturar un nuevo trabajador en la categoría.
+        function agregarTrab(idx) {
+            if (!workingHoja || !workingHoja.categorias[idx]) return;
+            workingHoja.categorias[idx]._capturing = true;
+            saveDraft();
+            refrescarCat(idx);
+            var wIdx = workingHoja.categorias[idx].trabajadores.length;
+            var fila = document.querySelector('tr.fila-trab[data-cat="' + idx + '"][data-w="' + wIdx + '"]');
+            if (fila) { var np = fila.querySelector('.inp-plaza'); if (np) np.focus(); }
+        }
         function agregarCat() {
             if (!workingHoja) return;
             if (workingHoja.categorias.length >= MAX_CATS) { showToast('Máximo ' + MAX_CATS + ' categorías', 'err'); return; }
-            workingHoja.categorias.push({ categoria: '', trabajadores: [] });
+            workingHoja.categorias.push({ categoria: '', trabajadores: [], _capturing: true });
             saveDraft();
             renderFormato();
         }
@@ -698,21 +723,31 @@
             const w = buscarVPorCampo(campo, clave);
             if (!w) { inp.classList.add('err'); showToast('No se encontró: ' + clave, 'err'); return; }
             inp.classList.remove('err');
+            const cat = workingHoja.categorias[catIdx];
             let trab = getW(catIdx, wIdx);
             const eraNuevo = !trab;
             if (eraNuevo) {
                 trab = { plaza:'', tipo_plaza:'', matricula:'', nombre:'', anos:'', qnas:'', dias:'', vac:['-','-','-','-','-','-'], descanso:'', sustituto:'' };
-                workingHoja.categorias[catIdx].trabajadores.push(trab);
+                cat.trabajadores.push(trab);
             }
             const sustPrev = trab.sustituto;
             Object.assign(trab, w);
             if (sustPrev) trab.sustituto = sustPrev;
+            // E1b: al agregar el primer trabajador, si la categoría está vacía se asigna automáticamente.
+            if (eraNuevo && w.categoria && !String(cat.categoria || '').trim()) {
+                cat.categoria = String(w.categoria).toUpperCase();
+            }
+            // E3: ordenar por antigüedad (años, quincenas, días) descendente.
+            sortTrabajadores(cat.trabajadores);
+            // E2: tras agregar, no se muestra fila en blanco automática; se pregunta si agregar otro.
+            if (eraNuevo) cat._capturing = false;
             saveDraft();
             refrescarCat(catIdx);
             renderChips();
             if (eraNuevo) {
-                const nuevaFila = document.querySelector('tr.fila-trab[data-cat="' + catIdx + '"][data-w="' + (wIdx + 1) + '"]');
-                if (nuevaFila) { const np = nuevaFila.querySelector('.inp-plaza'); if (np) np.focus(); }
+                setTimeout(function () {
+                    if (confirm('¿Agregar otro trabajador a esta categoría?')) agregarTrab(catIdx);
+                }, 50);
             }
         }
 
@@ -950,6 +985,8 @@
             fc.addEventListener('click', function (e) {
                 const rm = e.target.closest('.btn-remove-cat');
                 if (rm) quitarCat(parseInt(rm.dataset.idx,10));
+                const at = e.target.closest('.btn-add-trab');
+                if (at) agregarTrab(parseInt(at.dataset.idx,10));
             });
             fc.addEventListener('keydown', function (e) {
                 if (e.key === 'Enter' && (e.target.classList.contains('inp-plaza') || e.target.classList.contains('inp-matricula') || e.target.classList.contains('inp-nombre'))) {

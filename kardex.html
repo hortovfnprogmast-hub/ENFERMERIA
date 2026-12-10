@@ -183,7 +183,7 @@
 
                     <div class="grid-3">
                         <div class="form-group">
-                            <label class="form-label">C.C. (Cuota Cotización)</label>
+                            <label class="form-label">tipo de PLAZA</label>
                             <input type="text" class="form-input" id="cc" name="cc">
                         </div>
                         <div class="form-group">
@@ -606,19 +606,71 @@
         return datos.find(function (r) { return String(r[campo] || '').trim().toUpperCase() === valor; }) || null;
     }
     function setVal(id, val) { var el = document.getElementById(id); if (el) el.value = (val != null ? String(val) : ''); }
+    // Categoría corta efectiva (mapeo de categoria.html + campo categoria_corta de la BD)
+    function cortaEfectivaK(r) {
+        var CORTAS = {};
+        try { CORTAS = JSON.parse(localStorage.getItem('categoriasCortas') || '{}') || {}; } catch (e) { CORTAS = {}; }
+        var c = CORTAS[r.categoria];
+        if (c != null && String(c).trim() !== '') return String(c);
+        return String(r.categoria_corta || r.categoria || '');
+    }
+    // Descripción del tipo de plaza: número de la BD + descripción del catálogo (tipo_de_plaza.html)
+    function descTipoPlaza(valor) {
+        var v = String(valor == null ? '' : valor).trim();
+        if (!v) return '';
+        var cat = [];
+        try { cat = JSON.parse(localStorage.getItem('tiposPlazaHospital') || '[]') || []; } catch (e) { cat = []; }
+        var n = parseInt(v, 10);
+        if (!isNaN(n) && n >= 1 && n <= cat.length) {
+            var d = String(cat[n - 1] || '').trim();
+            if (d) return n + ' - ' + d;
+        }
+        return v;
+    }
+    // Antigüedad efectiva: normaliza a 2 dígitos (formato de los <select>) y, si falta algún valor,
+    // lo calcula desde la fecha de ingreso. Así años y días ya no quedan en blanco.
+    function pad2(v) { var n = parseInt(String(v == null ? '' : v).trim(), 10); return isNaN(n) ? '' : (n < 10 ? '0' + n : '' + n); }
+    function parseFechaK(f) {
+        if (!f) return null;
+        var s = String(f).trim();
+        var m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})$/);
+        if (m) { var d = parseInt(m[1],10), mo = parseInt(m[2],10), y = parseInt(m[3],10); if (y < 100) y += 2000; var dt = new Date(y, mo-1, d); return isNaN(dt.getTime()) ? null : dt; }
+        var dt2 = new Date(s); return isNaN(dt2.getTime()) ? null : dt2;
+    }
+    function antigEfectiva(r) {
+        var aa = pad2(r.antig_anios), qq = pad2(r.antig_quincenas), dd = pad2(r.antig_dias);
+        if ((!aa || !qq || !dd) && r.fecha_ingreso) {
+            var ing = parseFechaK(r.fecha_ingreso);
+            if (ing) {
+                var diff = (Date.now() - ing.getTime()) / 86400000;
+                if (diff >= 0) {
+                    var anos = Math.floor(diff / 365);
+                    var rem = diff - anos * 365;
+                    var qnas = Math.floor(rem / 15);
+                    var dias = Math.floor(rem - qnas * 15);
+                    if (!aa) aa = pad2(anos);
+                    if (!qq) qq = pad2(qnas);
+                    if (!dd) dd = pad2(dias);
+                }
+            }
+        }
+        return { aa: aa, qq: qq, dd: dd };
+    }
     function autocompletar(r) {
         setVal('nombre', r.nombre);
         setVal('matricula', r.matricula);
         setVal('plaza', r.plaza);
-        setVal('categoria', r.categoria);
+        setVal('cc', descTipoPlaza(r.tipo_plaza));
+        setVal('categoria', cortaEfectivaK(r));
         setVal('curp', r.curp);
         setVal('servicio1', r.servicio1);
         setVal('servicio2', r.servicio2);
         setVal('fingreso', r.fecha_ingreso);
         setVal('contratacion', r.tipo_contratacion);
-        setVal('ant_anios', r.antig_anios);
-        setVal('ant_quincenas', r.antig_quincenas);
-        setVal('ant_dias', r.antig_dias);
+        var ae = antigEfectiva(r);
+        setVal('ant_anios', ae.aa);
+        setVal('ant_quincenas', ae.qq);
+        setVal('ant_dias', ae.dd);
         setVal('rol1', r.vac_r1); setVal('marca1', r.vac_m1);
         setVal('rol2', r.vac_r2); setVal('marca2', r.vac_m2);
         setVal('rol3', r.vac_r3); setVal('marca3', r.vac_m3);

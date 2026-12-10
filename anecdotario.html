@@ -393,11 +393,19 @@
         return datos.find(function (r) { return String(r[campo] || '').trim().toUpperCase() === valor; }) || null;
     }
     function setVal(id, val) { var el = document.getElementById(id); if (el) el.value = (val != null ? String(val) : ''); }
+    // Categoría corta efectiva (mapeo de categoria.html + campo categoria_corta de la BD)
+    function cortaEfectivaA(r) {
+        var CORTAS = {};
+        try { CORTAS = JSON.parse(localStorage.getItem('categoriasCortas') || '{}') || {}; } catch (e) { CORTAS = {}; }
+        var c = CORTAS[r.categoria];
+        if (c != null && String(c).trim() !== '') return String(c);
+        return String(r.categoria_corta || r.categoria || '');
+    }
     function autocompletar(r) {
         setVal('nombre', r.nombre);
         setVal('matricula', r.matricula);
         setVal('plaza', r.plaza);
-        setVal('categoria', r.categoria);
+        setVal('categoria', cortaEfectivaA(r));
         setVal('curp', r.curp);
         setVal('turno', r.turno || r.horario_turno);
     }

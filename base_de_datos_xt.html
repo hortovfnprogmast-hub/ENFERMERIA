@@ -195,14 +195,19 @@
                         <option value="todos">Todos los turnos</option>
                     </select>
                     <div class="btn-group" style="width:100%; margin-top:4px; gap:6px;">
-                        <button class="btn btn-primary" id="btnImport"><i data-lucide="upload"></i> Importar CSV</button>
-                        <button class="btn btn-outline" id="btnTemplate"><i data-lucide="file-down"></i> Plantilla</button>
-                        <button class="btn btn-success" id="btnExport"><i data-lucide="download"></i> Exportar CSV</button>
-                        <button class="btn btn-danger" id="btnClear"><i data-lucide="trash-2"></i> Limpiar</button>
-                        <button class="btn-bulk bk-kb" onclick="descargarTodos('kardex-blanco')"><i data-lucide="file"></i> Kardex en blanco</button>
-                        <button class="btn-bulk bk-kv" onclick="descargarTodos('kardex-vacaciones')"><i data-lucide="calendar-check"></i> Kardex con vacaciones</button>
-                        <button class="btn-bulk bk-ah" onclick="descargarTodos('anecdotario-h')"><i data-lucide="rectangle-horizontal"></i> Anecdotario horizontal</button>
-                        <button class="btn-bulk bk-av" onclick="descargarTodos('anecdotario-v')"><i data-lucide="rectangle-vertical"></i> Anecdotario vertical</button>
+                        <div style="display:flex; flex-wrap:wrap; gap:6px;">
+                            <button class="btn btn-primary" id="btnImport"><i data-lucide="upload"></i> Importar CSV</button>
+                            <button class="btn btn-outline" id="btnTemplate"><i data-lucide="file-down"></i> Plantilla</button>
+                            <button class="btn btn-success" id="btnExport"><i data-lucide="download"></i> Exportar CSV</button>
+                            <button class="btn btn-danger" id="btnClear"><i data-lucide="trash-2"></i> Limpiar</button>
+                        </div>
+                        <div style="display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin-left:auto;">
+                            <span style="font-size:12px;color:var(--text-muted);font-weight:700;">Descarga masiva (toda la base):</span>
+                            <button class="btn-bulk bk-kb" onclick="descargarTodos('kardex-blanco')"><i data-lucide="file"></i> Kardex en blanco</button>
+                            <button class="btn-bulk bk-kv" onclick="descargarTodos('kardex-vacaciones')"><i data-lucide="calendar-check"></i> Kardex con vacaciones</button>
+                            <button class="btn-bulk bk-ah" onclick="descargarTodos('anecdotario-h')"><i data-lucide="rectangle-horizontal"></i> Anecdotario horizontal</button>
+                            <button class="btn-bulk bk-av" onclick="descargarTodos('anecdotario-v')"><i data-lucide="rectangle-vertical"></i> Anecdotario vertical</button>
+                        </div>
                     </div>
                     <input type="file" id="csvFile" accept=".csv,text/csv" style="display:none;">
                 </div>
@@ -561,6 +566,29 @@
         // ============================================================
         //  INICIALIZACIÓN
         // ============================================================
+        // Uniformiza anchos de botones de la toolbar:
+        //  - Grupo izquierdo (.btn): mismo ancho que el botón "Kardex en blanco".
+        //  - Grupo derecho (.btn-bulk): mismo ancho que el botón más ancho del grupo
+        //    (≈ "Anecdotario horizontal"), para que los 4 queden idénticos.
+        // Se mide en tiempo de ejecución para ser robusto ante la fuente Inter.
+        function uniformizarBotonesToolbar() {
+            const btns = Array.from(document.querySelectorAll('#toolbar .btn'));
+            const bulks = Array.from(document.querySelectorAll('#toolbar .btn-bulk'));
+            if (!btns.length || !bulks.length) return;
+            const medir = el => {
+                const prev = el.style.minWidth;
+                el.style.minWidth = '0';
+                const w = el.offsetWidth;
+                el.style.minWidth = prev;
+                return w;
+            };
+            // "Kardex en blanco" es el primer .btn-bulk (bk-kb): ancho de referencia izquierdo.
+            const wIzq = medir(bulks[0]);
+            // Ancho del botón más ancho del grupo derecho (referencia derecha).
+            const wDer = Math.max.apply(null, bulks.map(medir));
+            btns.forEach(b => b.style.minWidth = wIzq + 'px');
+            bulks.forEach(b => b.style.minWidth = wDer + 'px');
+        }
         document.addEventListener('DOMContentLoaded', () => {
             // Menú lateral
             fetch('menu.html').then(res => res.text()).then(html => {
@@ -580,6 +608,8 @@
             loadLocal();
             render();
             lucide.createIcons();
+            uniformizarBotonesToolbar();
+            if (document.fonts && document.fonts.ready) document.fonts.ready.then(uniformizarBotonesToolbar);
 
             // Buscador: filtra al escribir
             document.getElementById('searchInput').addEventListener('input', render);

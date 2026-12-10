@@ -815,6 +815,9 @@
                 subjefeName = generalData.enfermera_vespertino;
             } else if (turno.includes('NOCTURNO')) {
                 subjefeName = generalData.enfermera_nocturno;
+            } else if (turno.includes('JA')) {
+                // JA (jornada acumulada): la subjefa de enfermería es la enfermera de la mañana.
+                subjefeName = generalData.subjefe_matutino;
             }
             setText('val-subjefe-enfermeras', subjefeName);
 

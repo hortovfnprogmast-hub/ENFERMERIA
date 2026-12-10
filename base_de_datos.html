@@ -65,8 +65,8 @@
         .turno-select { flex: 0 0 auto; min-width: 150px; padding: 11px 12px; background-color: var(--bg-color); border: 1px solid var(--border-color); border-radius: 10px; font-size: 13px; font-weight: 700; color: var(--primary-blue); font-family: inherit; outline: none; cursor: pointer; box-sizing: border-box; transition: all 0.2s; }
         .turno-select:focus { background-color: white; border-color: var(--primary-blue); box-shadow: 0 0 0 3px rgba(38,63,164,0.1); }
         .turno-select option { font-weight: 600; color: var(--text-main); }
-        /* Los cuatro botones del mismo ancho que el botón Importar CSV */
-        .btn { display: inline-flex; align-items: center; justify-content: center; min-width: 132px; gap: 6px; padding: 10px 12px; border-radius: 10px; font-weight: 700; font-size: 12.5px; cursor: pointer; border: 1px solid transparent; font-family: inherit; transition: 0.2s; white-space: nowrap; }
+        /* Botones compactos (mismo alto): min-width 0 para que los 8 quepan en un renglón */
+        .btn { display: inline-flex; align-items: center; justify-content: center; min-width: 0; gap: 6px; padding: 10px 10px; border-radius: 10px; font-weight: 700; font-size: 12px; cursor: pointer; border: 1px solid transparent; font-family: inherit; transition: 0.2s; white-space: nowrap; }
         .btn i, .btn svg { width: 15px; height: 15px; }
         .btn-primary { background: var(--primary-blue); color: white; }
         .btn-primary:hover { background: #1a2a6e; }
@@ -135,7 +135,7 @@
         table.db-table .c3 { left: 192px; }
         table.db-table .c4 { left: 280px; }
         /* ===== Columnas de acción (botones de descarga por fila) ===== */
-        table.db-table th.col-accion { background: #0f2138; font-size: 9px; line-height: 1.15; }
+        table.db-table th.col-accion { background: #0f2138; white-space: normal; line-height: 1.2; }
         table.db-table td.col-accion { background: #fff; }
         table.db-table tbody tr:hover td.col-accion { background: #eef3fb; }
         .btn-accion {
@@ -148,10 +148,11 @@
         .btn-accion.ac-outline { background: #fff; color: var(--text-main); border: 1px solid var(--border-color); }
         .btn-accion.ac-outline:hover { background: #eef2ff; }
         .btn-bulk {
-            padding: 9px 12px; border: none; border-radius: 10px; font-weight: 700; font-size: 12px;
+            padding: 10px 10px; border: 1px solid transparent; border-radius: 10px; font-weight: 700; font-size: 12px;
             cursor: pointer; color: #fff; background: var(--primary-blue);
-            display: inline-flex; align-items: center; gap: 6px;
+            display: inline-flex; align-items: center; justify-content: center; gap: 6px; white-space: nowrap; min-width: 0;
         }
+        .btn-bulk i, .btn-bulk svg { width: 15px; height: 15px; }
         .btn-bulk:hover { filter: brightness(0.9); }
         .btn-bulk.bk-kb { background: var(--primary-blue); color: #fff; }
         .btn-bulk.bk-kv { background: #fff; color: var(--text-main); border: 1px solid var(--border-color); }
@@ -193,14 +194,11 @@
                     <select id="filtroTurno" class="turno-select" title="Filtrar por turno">
                         <option value="todos">Todos los turnos</option>
                     </select>
-                    <div class="btn-group">
+                    <div class="btn-group" style="width:100%; margin-top:4px; gap:6px;">
                         <button class="btn btn-primary" id="btnImport"><i data-lucide="upload"></i> Importar CSV</button>
                         <button class="btn btn-outline" id="btnTemplate"><i data-lucide="file-down"></i> Plantilla</button>
                         <button class="btn btn-success" id="btnExport"><i data-lucide="download"></i> Exportar CSV</button>
                         <button class="btn btn-danger" id="btnClear"><i data-lucide="trash-2"></i> Limpiar</button>
-                    </div>
-                    <div class="btn-group" style="margin-top:8px; flex-wrap:wrap; gap:8px;">
-                        <span style="font-size:12px;color:var(--text-muted);font-weight:700;align-self:center;">Descarga masiva (toda la base):</span>
                         <button class="btn-bulk bk-kb" onclick="descargarTodos('kardex-blanco')"><i data-lucide="file"></i> Kardex en blanco</button>
                         <button class="btn-bulk bk-kv" onclick="descargarTodos('kardex-vacaciones')"><i data-lucide="calendar-check"></i> Kardex con vacaciones</button>
                         <button class="btn-bulk bk-ah" onclick="descargarTodos('anecdotario-h')"><i data-lucide="rectangle-horizontal"></i> Anecdotario horizontal</button>
@@ -245,11 +243,11 @@
                                 <col style="width: 117px;">  <!-- SERVICIO -10% (130 -> 117) -->
                                 <col style="width: 117px;">  <!-- SERVICIO -10% (130 -> 117) -->
                                 <col style="width: 115px;">  <!-- TIPO DE CONTRATACIÓN: igual, encabezado ajustado -->
-                                <col style="width: 95px;">   <!-- KARDEX EN BLANCO -->
-                                <col style="width: 95px;">   <!-- KARDEX CON VACACIONES -->
-                                <col style="width: 95px;">   <!-- ANECDOTARIO HORIZONTAL -->
-                                <col style="width: 95px;">   <!-- ANECDOTARIO VERTICAL -->
-                                <col style="width: 95px;">   <!-- PLANTILLA POR SERVICIO -->
+                                <col style="width: 115px;">  <!-- KARDEX EN BLANCO -->
+                                <col style="width: 115px;">  <!-- KARDEX CON VACACIONES -->
+                                <col style="width: 115px;">  <!-- ANECDOTARIO HORIZONTAL -->
+                                <col style="width: 115px;">  <!-- ANECDOTARIO VERTICAL -->
+                                <col style="width: 115px;">  <!-- PLANTILLA POR SERVICIO -->
                             </colgroup>
                             <thead>
                                 <tr>

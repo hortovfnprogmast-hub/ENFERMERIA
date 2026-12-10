@@ -29,7 +29,7 @@
     var DESCANSOS_DEFAULT = [
         'LUN-MAR', 'MAR-MIE', 'MIE-JUE', 'JUE-VIE', 'VIE-SAB', 'SAB-DOM', 'DOM-LUN',
         'LUNES', 'MARTES', 'MIERCOLES', 'JUEVES', 'VIERNES', 'SABADO', 'DOMINGO',
-        'LUN-VIER', ''
+        'LUN A VIER', ''
     ];
     var SERVICIOS_DEFAULT = [];
     var CONTRATACIONES_DEFAULT = ['BASE', 'HONORARIOS', 'EVENTUAL', 'CONFIANZA', 'INTERINATO'];
@@ -70,10 +70,14 @@
             var esJA = function (v) { var n = norm(v); return n === 'LUN-VIER' || n === 'LUNAVIER'; };
             var esPareado = function (v) { return norm(v).indexOf('-') >= 0 && !esJA(v); };
             var esIndividual = function (v) { return norm(v).indexOf('-') < 0 && !esJA(v); };
-            if (t === 'JA') return todos.filter(esJA);
-            if (t === 'NOCTURNO') return todos.filter(esIndividual);
-            if (t === 'MATUTINO' || t === 'VESPERTINO') return todos.filter(esPareado);
-            return todos; // turno desconocido: todos
+            var base;
+            if (t === 'JA') base = todos.filter(esJA);
+            else if (t === 'NOCTURNO') base = todos.filter(esIndividual);
+            else if (t === 'MATUTINO' || t === 'VESPERTINO') base = todos.filter(esPareado);
+            else base = todos; // turno desconocido: todos
+            // El descanso de rango LUN A VIER está disponible para cualquier turno.
+            todos.filter(esJA).forEach(function (v) { if (base.indexOf(v) < 0) base.push(v); });
+            return base;
         },
 
         // Llena un <select> con los valores. Conserva el valor actual si sigue

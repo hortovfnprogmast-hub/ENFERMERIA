@@ -121,7 +121,43 @@
         .help-line a:hover { text-decoration: underline; }
 
         .drag-active { border-color: var(--primary-blue) !important; background: var(--light-blue) !important; }
-    </style>
+    
+        /* ===== Columnas fijas al hacer scroll horizontal ===== */
+        table.db-table thead th.sticky-col, table.db-table tbody td.sticky-col {
+            position: sticky; z-index: 3;
+        }
+        table.db-table thead th.sticky-col { background: var(--primary-blue); z-index: 5; }
+        table.db-table tbody td.sticky-col { background: #fff; }
+        table.db-table tbody tr:hover td.sticky-col { background: #eef3fb; }
+        table.db-table .c0 { left: 0; }
+        table.db-table .c1 { left: 44px; }
+        table.db-table .c2 { left: 122px; }
+        table.db-table .c3 { left: 192px; }
+        table.db-table .c4 { left: 280px; }
+        /* ===== Columnas de acción (botones de descarga por fila) ===== */
+        table.db-table th.col-accion { background: #0f2138; font-size: 9px; line-height: 1.15; }
+        table.db-table td.col-accion { background: #fff; }
+        table.db-table tbody tr:hover td.col-accion { background: #eef3fb; }
+        .btn-accion {
+            display: inline-flex; align-items: center; justify-content: center;
+            width: 34px; height: 30px; padding: 0; border: none; border-radius: 7px;
+            background: var(--primary-blue); color: #fff; cursor: pointer; font-size: 15px;
+            transition: background 0.15s;
+        }
+        .btn-accion:hover { background: #1e3a8a; }
+        .btn-accion.ac-outline { background: #fff; color: var(--text-main); border: 1px solid var(--border-color); }
+        .btn-accion.ac-outline:hover { background: #eef2ff; }
+        .btn-bulk {
+            padding: 9px 12px; border: none; border-radius: 10px; font-weight: 700; font-size: 12px;
+            cursor: pointer; color: #fff; background: var(--primary-blue);
+            display: inline-flex; align-items: center; gap: 6px;
+        }
+        .btn-bulk:hover { filter: brightness(0.9); }
+        .btn-bulk.bk-kb { background: var(--primary-blue); color: #fff; }
+        .btn-bulk.bk-kv { background: #fff; color: var(--text-main); border: 1px solid var(--border-color); }
+        .btn-bulk.bk-ah { background: var(--primary-blue); color: #fff; }
+        .btn-bulk.bk-av { background: #fff; color: var(--text-main); border: 1px solid var(--border-color); }
+</style>
 </head>
 <body>
 
@@ -163,6 +199,13 @@
                         <button class="btn btn-success" id="btnExport"><i data-lucide="download"></i> Exportar CSV</button>
                         <button class="btn btn-danger" id="btnClear"><i data-lucide="trash-2"></i> Limpiar</button>
                     </div>
+                    <div class="btn-group" style="margin-top:8px; flex-wrap:wrap; gap:8px;">
+                        <span style="font-size:12px;color:var(--text-muted);font-weight:700;align-self:center;">Descarga masiva (toda la base):</span>
+                        <button class="btn-bulk bk-kb" onclick="descargarTodos('kardex-blanco')"><i data-lucide="file"></i> Kardex en blanco</button>
+                        <button class="btn-bulk bk-kv" onclick="descargarTodos('kardex-vacaciones')"><i data-lucide="calendar-check"></i> Kardex con vacaciones</button>
+                        <button class="btn-bulk bk-ah" onclick="descargarTodos('anecdotario-h')"><i data-lucide="rectangle-horizontal"></i> Anecdotario horizontal</button>
+                        <button class="btn-bulk bk-av" onclick="descargarTodos('anecdotario-v')"><i data-lucide="rectangle-vertical"></i> Anecdotario vertical</button>
+                    </div>
                     <input type="file" id="csvFile" accept=".csv,text/csv" style="display:none;">
                 </div>
 
@@ -202,14 +245,19 @@
                                 <col style="width: 117px;">  <!-- SERVICIO -10% (130 -> 117) -->
                                 <col style="width: 117px;">  <!-- SERVICIO -10% (130 -> 117) -->
                                 <col style="width: 115px;">  <!-- TIPO DE CONTRATACIÓN: igual, encabezado ajustado -->
+                                <col style="width: 95px;">   <!-- KARDEX EN BLANCO -->
+                                <col style="width: 95px;">   <!-- KARDEX CON VACACIONES -->
+                                <col style="width: 95px;">   <!-- ANECDOTARIO HORIZONTAL -->
+                                <col style="width: 95px;">   <!-- ANECDOTARIO VERTICAL -->
+                                <col style="width: 95px;">   <!-- PLANTILLA POR SERVICIO -->
                             </colgroup>
                             <thead>
                                 <tr>
-                                    <th rowspan="2" class="col-num-h">#</th>
-                                    <th rowspan="2">PLAZA</th>
-                                    <th rowspan="2" class="wrap">TIPO DE PLAZA</th>
-                                    <th rowspan="2">MATRÍCULA</th>
-                                    <th rowspan="2">NOMBRE</th>
+                                    <th rowspan="2" class="col-num-h sticky-col c0">#</th>
+                                    <th rowspan="2" class="sticky-col c1">PLAZA</th>
+                                    <th rowspan="2" class="wrap sticky-col c2">TIPO DE PLAZA</th>
+                                    <th rowspan="2" class="sticky-col c3">MATRÍCULA</th>
+                                    <th rowspan="2" class="sticky-col c4">NOMBRE</th>
                                     <th rowspan="2">CATEGORÍA</th>
                                     <th rowspan="2" class="wrap">CATEGORÍA CORTA</th>
                                     <th rowspan="2">DESCANSOS</th>
@@ -222,6 +270,11 @@
                                     <th rowspan="2">SERVICIO 1</th>
                                     <th rowspan="2">SERVICIO 2</th>
                                     <th rowspan="2" class="wrap">TIPO DE CONTRATACIÓN</th>
+                                    <th rowspan="2" class="col-accion">KARDEX EN BLANCO</th>
+                                    <th rowspan="2" class="col-accion">KARDEX CON VACACIONES</th>
+                                    <th rowspan="2" class="col-accion">ANECDOTARIO HORIZONTAL</th>
+                                    <th rowspan="2" class="col-accion">ANECDOTARIO VERTICAL</th>
+                                    <th rowspan="2" class="col-accion">PLANTILLA POR SERVICIO</th>
                                 </tr>
                                 <tr>
                                     <th class="sub">AÑOS</th>
@@ -355,10 +408,12 @@
             return v;
         }
         function cellClass(f) {
-            if (f === 'nombre') return 'text-left';
+            if (f === 'nombre') return 'text-left sticky-col c4';
+            if (f === 'matricula') return 'sticky-col c3';
+            if (f === 'tipo_plaza') return 'wrap-cell sticky-col c2';
+            if (f === 'plaza') return 'sticky-col c1';
             if (f.indexOf('vac_') === 0) return 'vac-cell';
             if (f === 'curp') return 'mono';
-            if (f === 'tipo_plaza') return 'wrap-cell';
             if (f === 'categoria_corta') return 'wrap-cell';
             return '';
         }
@@ -450,8 +505,9 @@
 
             const html = list.map(r => {
                 const cells = FIELDS.map(f => '<td class="' + cellClass(f) + '">' + esc(f === 'categoria_corta' ? cortaEfectiva(r) : r[f]) + '</td>').join('');
-                return '<tr><td class="col-num">' + r.__num + '</td>' + cells + '</tr>';
+                return '<tr><td class="col-num sticky-col c0">' + r.__num + '</td>' + cells + accionesHTML(DATA.indexOf(r)) + '</tr>';
             }).join('');
+            if (window.lucide) { try { lucide.createIcons(); } catch (e) {} }
             tbody.innerHTML = html;
 
             const total = DATA.length, shown = list.length;
@@ -552,6 +608,107 @@
                 if (f) importCSVFile(f);
             });
         });
-    </script>
+    
+        // ============================================================
+        //  GENERACIÓN DE PDF DESDE LA BASE DE DATOS (por fila y masivo)
+        // ============================================================
+        function accionesHTML(idx) {
+            return '<td class="col-accion"><button class="btn-accion" title="Kardex en blanco" onclick="generarPDFPorFila('+idx+',\'kardex-blanco\')">⬇</button></td>'
+                 + '<td class="col-accion"><button class="btn-accion ac-outline" title="Kardex con vacaciones" onclick="generarPDFPorFila('+idx+',\'kardex-vacaciones\')">⬇</button></td>'
+                 + '<td class="col-accion"><button class="btn-accion" title="Anecdotario horizontal" onclick="generarPDFPorFila('+idx+',\'anecdotario-h\')">⬇</button></td>'
+                 + '<td class="col-accion"><button class="btn-accion ac-outline" title="Anecdotario vertical" onclick="generarPDFPorFila('+idx+',\'anecdotario-v\')">⬇</button></td>'
+                 + '<td class="col-accion"><button class="btn-accion" title="Plantilla por servicio" onclick="generarPDFPorFila('+idx+',\'plantilla\')">⬇</button></td>';
+        }
+        function mapearKardex(r, pintarVacaciones) {
+            return {
+                nombre: r.nombre || '', matricula: r.matricula || '', categoria: r.categoria || '',
+                plaza: r.plaza || '', cc: '', turno: r.turno || '', descansos: r.descansos || '',
+                curp: r.curp || '', servicio1: r.servicio1 || '', servicio2: r.servicio2 || '',
+                fingreso: r.fecha_ingreso || '',
+                antiguedad: (r.antig_anios || '0') + ' - ' + (r.antig_quincenas || '0') + ' - ' + (r.antig_dias || '0'),
+                contratacion: r.tipo_contratacion || '',
+                rol1: r.vac_r1 || '', rol2: r.vac_r2 || '', rol3: r.vac_r3 || '', rol4: r.vac_r4 || '',
+                marca1: r.vac_m1 || '', marca2: r.vac_m2 || '', marca3: r.vac_m3 || '', marca4: r.vac_m4 || '',
+                pintarVacaciones: pintarVacaciones
+            };
+        }
+        function mapearAnecdotario(r) {
+            return {
+                nombre: r.nombre || '', matricula: r.matricula || '', plaza: r.plaza || '',
+                turno: r.turno || '', categoria: r.categoria || '', curp: r.curp || '',
+                ano: new Date().getFullYear()
+            };
+        }
+        function generarPDFPorFila(idx, tipo) {
+            var r = DATA[idx];
+            if (!r) { return; }
+            if (tipo === 'kardex-blanco' || tipo === 'kardex-vacaciones') {
+                localStorage.setItem('kardexDatos', JSON.stringify(mapearKardex(r, tipo === 'kardex-vacaciones')));
+                localStorage.removeItem('bulkPDF');
+                localStorage.setItem('autoDownloadPDF', 'kardex');
+                window.open('formato_kardex.html', '_blank');
+            } else if (tipo === 'anecdotario-h') {
+                localStorage.setItem('anecdotarioDatos', JSON.stringify(mapearAnecdotario(r)));
+                localStorage.removeItem('bulkPDF');
+                localStorage.setItem('autoDownloadPDF', 'anecdotarioH');
+                window.open('formato_anecdotario_horizontal.html', '_blank');
+            } else if (tipo === 'anecdotario-v') {
+                localStorage.setItem('anecdotarioDatos', JSON.stringify(mapearAnecdotario(r)));
+                localStorage.removeItem('bulkPDF');
+                localStorage.setItem('autoDownloadPDF', 'anecdotarioV');
+                window.open('formato_anecdotario_vertical.html', '_blank');
+            } else if (tipo === 'plantilla') {
+                var serv = encodeURIComponent(r.servicio1 || '');
+                var tur = encodeURIComponent(r.turno || 'MATUTINO');
+                window.open('servicios.html?autoServicio=' + serv + '&autoTurno=' + tur, '_blank');
+            }
+        }
+        // ---- Descarga masiva (todos los registros) por iframe + postMessage ----
+        var bulkQueue = [];
+        var bulkIframe = null;
+        var bulkListener = null;
+        function descargarTodos(tipo) {
+            if (!DATA.length) { alert('No hay registros en la base de datos.'); return; }
+            bulkQueue = DATA.map(function (r, i) { return { idx: i, tipo: tipo }; });
+            if (!bulkIframe) {
+                bulkIframe = document.createElement('iframe');
+                bulkIframe.style.cssText = 'position:fixed; left:-9999px; top:0; width:1px; height:1px; border:0;';
+                document.body.appendChild(bulkIframe);
+            }
+            if (bulkListener) { window.removeEventListener('message', bulkListener); }
+            bulkListener = function (e) {
+                if (e.data && e.data.type === 'pdf-done') { setTimeout(procesarSiguienteBulk, 600); }
+            };
+            window.addEventListener('message', bulkListener);
+            procesarSiguienteBulk();
+            alert('Generando ' + DATA.length + ' PDFs en segundo plano. Se descargarán uno por uno; si el navegador pregunta, permite las descargas múltiples.');
+        }
+        function procesarSiguienteBulk() {
+            if (!bulkQueue.length) {
+                if (bulkListener) { window.removeEventListener('message', bulkListener); bulkListener = null; }
+                console.log('Descarga masiva completa.');
+                return;
+            }
+            var item = bulkQueue.shift();
+            var r = DATA[item.idx];
+            var ts = Date.now();
+            if (item.tipo === 'kardex-blanco' || item.tipo === 'kardex-vacaciones') {
+                localStorage.setItem('kardexDatos', JSON.stringify(mapearKardex(r, item.tipo === 'kardex-vacaciones')));
+                localStorage.setItem('autoDownloadPDF', 'kardex');
+                localStorage.setItem('bulkPDF', '1');
+                bulkIframe.src = 'formato_kardex.html?b=' + ts;
+            } else if (item.tipo === 'anecdotario-h') {
+                localStorage.setItem('anecdotarioDatos', JSON.stringify(mapearAnecdotario(r)));
+                localStorage.setItem('autoDownloadPDF', 'anecdotarioH');
+                localStorage.setItem('bulkPDF', '1');
+                bulkIframe.src = 'formato_anecdotario_horizontal.html?b=' + ts;
+            } else if (item.tipo === 'anecdotario-v') {
+                localStorage.setItem('anecdotarioDatos', JSON.stringify(mapearAnecdotario(r)));
+                localStorage.setItem('autoDownloadPDF', 'anecdotarioV');
+                localStorage.setItem('bulkPDF', '1');
+                bulkIframe.src = 'formato_anecdotario_vertical.html?b=' + ts;
+            }
+        }
+</script>
 </body>
 </html>

@@ -456,6 +456,12 @@
         return result;
     }
 
+    // ¿Descanso de rango LUN A VIER (lunes a viernes)? Cubre "LUN A VIER", "LUN-VIER", "LUNAVIER".
+    function esRangoLunAVier(str) {
+        var n = normalizeText(str).replace(/\s+/g, '');
+        return n === 'LUNAVIER' || n === 'LUN-VIER';
+    }
+
     // Obtiene días de velada según descanso, usando la tabla de veladas de Firebase
     function getVeladaDays(descansoStr, veladasData) {
         const normalized = normalizeText(descansoStr);
@@ -591,6 +597,11 @@
     // Función principal: pinta vacaciones según rol/marca/turno/descansos/festivos
     function paintVacations(workerData, config) {
         if (!config) { console.warn('paintVacations: config vacío'); return; }
+        // Descanso de rango LUN A VIER: NO pintar vacaciones (aunque haya marca y rol).
+        if (esRangoLunAVier(workerData.descansos)) {
+            console.log('paintVacations: descanso LUN A VIER — no se pintan vacaciones (roles y marcas ignorados)');
+            return;
+        }
         const turno = normalizeText(workerData.turno || '');
         // Color según turno
         let color;
@@ -719,7 +730,11 @@
             db.collection('configuracion').doc('rol').get()
         ]).then(([workerDoc, generalDoc, marcaDoc, veladasDoc, festivosDoc, rolDoc]) => {
             let workerData = {};
-            if(workerDoc.exists) {
+            // Si viene desde la Base de Datos (flag autoDownloadPDF), usar SIEMPRE
+            // los datos de la fila (kardexDatos) y no el documento guardado en Firebase.
+            if (localStorage.getItem('autoDownloadPDF') === 'kardex' && localStorage.getItem('kardexDatos')) {
+                workerData = JSON.parse(localStorage.getItem('kardexDatos'));
+            } else if(workerDoc.exists) {
                 workerData = workerDoc.data();
             } else {
                 const stored = localStorage.getItem('kardexDatos');
@@ -862,6 +877,12 @@
                     selectedDays.push(abbrMap[abbr]);
                 }
             });
+
+            // Descanso de rango LUN A VIER: triángulos de lunes a viernes (todo el año);
+            // sábados y domingos quedan como días laborables (sin triángulo).
+            if (esRangoLunAVier(strDesc)) {
+                selectedDays = ['LUNES', 'MARTES', 'MIERCOLES', 'JUEVES', 'VIERNES'];
+            }
 
             let targetCols = new Set();
             selectedDays.forEach(day => {
@@ -1055,6 +1076,26 @@
             button.disabled = false;
         });
     });
+
+// ===== Auto-descarga desde la Base de Datos (por fila o masivo) =====
+(function () {
+  function intentarAuto() {
+    if (typeof loadedData === 'undefined' || !loadedData || !loadedData.nombre) { return setTimeout(intentarAuto, 200); }
+    var flag = localStorage.getItem('autoDownloadPDF');
+    if (flag !== 'kardex') return;
+    localStorage.removeItem('autoDownloadPDF');
+    var esBulk = localStorage.getItem('bulkPDF') === '1';
+    setTimeout(function () {
+      var btn = document.getElementById('btnDescargar');
+      if (btn) btn.click();
+      if (esBulk) setTimeout(function () {
+        localStorage.removeItem('bulkPDF');
+        if (window.parent && window.parent !== window) window.parent.postMessage({ type: 'pdf-done', formato: 'kardex' }, '*');
+      }, 3000);
+    }, 1200);
+  }
+  setTimeout(intentarAuto, 1000);
+})();
 </script>
 
 </body>

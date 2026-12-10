@@ -605,6 +605,28 @@
         }
 
         // ===== Acciones =====
+        // Construye una hoja POR SERVICIO desde la Base de Datos (baseDatosPersonal)
+        // para el servicio indicado, agrupando trabajadores por categoría.
+        function autoConstruirHoja(servicio, turno) {
+            var datos = [];
+            try { datos = JSON.parse(localStorage.getItem('baseDatosPersonal') || '[]'); } catch (e) { datos = []; }
+            var trabajadores = datos.filter(function (r) { return String(r.servicio1 || '').toUpperCase() === String(servicio || '').toUpperCase(); });
+            if (!trabajadores.length) { alert('No hay trabajadores en la base de datos para el servicio: ' + servicio); return false; }
+            var grupos = {};
+            trabajadores.forEach(function (r) {
+                var cat = r.categoria || 'SIN CATEGORÍA';
+                if (!grupos[cat]) grupos[cat] = [];
+                grupos[cat].push({
+                    plaza: r.plaza || '', tipo_plaza: r.tipo_plaza || '', matricula: r.matricula || '',
+                    nombre: r.nombre || '', anos: r.antig_anios || '', qnas: r.antig_quincenas || '', dias: r.antig_dias || '',
+                    vac: [r.vac_r1 || '', r.vac_m1 || '', r.vac_r2 || '', r.vac_m2 || '', r.vac_r3 || '', r.vac_m3 || ''],
+                    descanso: r.descansos || '', sustituto: ''
+                });
+            });
+            var categorias = Object.keys(grupos).map(function (cat) { return { categoria: cat, trabajadores: grupos[cat] }; });
+            workingHoja = { servicio: servicio, anio: new Date().getFullYear(), turno: turno || 'MATUTINO', categorias: categorias };
+            return true;
+        }
         function crearHoja(nombre) {
             nombre = String(nombre || '').trim().toUpperCase();
             if (!nombre) { showToast('Escribe el nombre del servicio', 'err'); return; }
@@ -842,6 +864,19 @@
 
             renderChips();
             renderFormato();
+
+            // Auto-plantilla: si viene desde la Base de Datos con ?autoServicio=...&autoTurno=...
+            (function () {
+                var urlP = new URLSearchParams(window.location.search);
+                var autoServ = urlP.get('autoServicio');
+                if (autoServ) {
+                    var autoTur = urlP.get('autoTurno') || 'MATUTINO';
+                    if (autoConstruirHoja(autoServ, autoTur)) {
+                        renderFormato();
+                        setTimeout(function () { try { descargarHoja(); } catch (e) { console.error('Auto-plantilla:', e); } }, 900);
+                    }
+                }
+            })();
 
             document.getElementById('btnCrearHoja').addEventListener('click', function () {
                 crearHoja(document.getElementById('servicioInput').value);

@@ -737,7 +737,27 @@
                 lucide.createIcons();
             });
         }
-    </script>
+    
+// ===== Auto-descarga desde la Base de Datos (por fila o masivo) =====
+(function () {
+  function intentarAuto() {
+    var flag = localStorage.getItem('autoDownloadPDF');
+    if (flag !== 'anecdotarioH' && flag !== 'anecdotarioV') return;
+    if (typeof descargarPDF !== 'function') return setTimeout(intentarAuto, 200);
+    var ori = flag === 'anecdotarioH' ? 'h' : 'v';
+    localStorage.removeItem('autoDownloadPDF');
+    var esBulk = localStorage.getItem('bulkPDF') === '1';
+    setTimeout(function () {
+      descargarPDF(ori);
+      if (esBulk) setTimeout(function () {
+        localStorage.removeItem('bulkPDF');
+        if (window.parent && window.parent !== window) window.parent.postMessage({ type: 'pdf-done', formato: 'anecdotario' }, '*');
+      }, 3000);
+    }, 1500);
+  }
+  setTimeout(intentarAuto, 1200);
+})();
+</script>
 
 </body>
 </html>

@@ -327,6 +327,7 @@
           measurementId: "G-0KXWK8L79Z"
         };
         firebase.initializeApp(firebaseConfig);
+        const db = firebase.firestore();
 
         const nombreUsuario = localStorage.getItem('nombre') || 'Usuario';
         document.getElementById('user-initial').innerText = nombreUsuario.charAt(0).toUpperCase();
@@ -492,6 +493,7 @@
                     }
                     DATA = data;
                     saveLocal();
+                    saveCloud();
                     document.getElementById('searchInput').value = '';
                     render();
                     lucide.createIcons();
@@ -563,7 +565,7 @@
         function clearData() {
             if (!DATA.length) { alert('La base de datos ya está vacía.'); return; }
             if (!confirm('¿Eliminar los ' + DATA.length + ' registros de la base de datos?\nEsta acción no se puede deshacer.')) return;
-            DATA = []; saveLocal();
+            DATA = []; saveLocal(); saveCloud();
             document.getElementById('searchInput').value = '';
             render();
         }
@@ -585,6 +587,17 @@
                     }
                 });
             } catch (e) { DATA = []; }
+        }
+
+        // ---- Respaldo en Firebase (sincronización entre equipos) ----
+        // La base de datos del personal se guarda también en la nube para
+        // poder verla desde cualquier computadora con la sesión iniciada.
+        function saveCloud() {
+            try {
+                db.collection('configuracion').doc('baseDatosPersonal')
+                    .set({ personal: DATA })
+                    .catch(e => console.warn('No se pudo respaldar la base de datos en Firebase', e));
+            } catch (e) { console.warn('saveCloud', e); }
         }
 
         // ============================================================
@@ -633,6 +646,42 @@
             render();
             lucide.createIcons();
             uniformizarBotonesToolbar();
+
+            // Sincronización con Firebase: si la nube tiene datos, manda sobre lo local.
+            // Así la base de datos del personal se ve desde cualquier computadora con la
+            // sesión iniciada. También se respaldan los catálogos compartidos (categorías
+            // cortas y turnos) para que los filtros no queden vacíos en una máquina nueva.
+            db.collection('configuracion').doc('baseDatosPersonal').get().then(doc => {
+                if (doc.exists && doc.data() && Array.isArray(doc.data().personal)) {
+                    DATA = doc.data().personal || [];
+                    saveLocal();
+                    render();
+                    lucide.createIcons();
+                } else if (DATA.length) {
+                    // La nube está vacía pero aquí hay datos locales: respaldarlos
+                    saveCloud();
+                }
+                return db.collection('configuracion').doc('categorias').get();
+            }).then(doc => {
+                if (doc.exists && doc.data() && doc.data().mapa) {
+                    CORTAS = doc.data().mapa || {};
+                    try { localStorage.setItem(CORTAS_KEY, JSON.stringify(CORTAS)); } catch (e) {}
+                    render();
+                }
+                return db.collection('configuracion').doc('turnos').get();
+            }).then(doc => {
+                if (doc.exists && doc.data() && Array.isArray(doc.data().turnos)) {
+                    const arr = doc.data().turnos || [];
+                    TURNOS = arr.map(v => String(v).trim()).filter(v => v);
+                    if (!TURNOS.length) TURNOS = TURNOS_DEFAULT.slice();
+                    try { localStorage.setItem(TURNOS_KEY, JSON.stringify(TURNOS)); } catch (e) {}
+                    cargarTurnos();
+                    render();
+                }
+            }).catch(error => {
+                console.error('Error al sincronizar con Firebase: ', error);
+            });
+
             if (document.fonts && document.fonts.ready) document.fonts.ready.then(uniformizarBotonesToolbar);
 
             // Buscador: filtra al escribir

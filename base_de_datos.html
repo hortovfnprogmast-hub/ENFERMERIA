@@ -63,15 +63,15 @@
         .toolbar-foot { background: white; border-radius: 16px; padding: 14px 16px; box-shadow: 0 4px 10px rgba(0,0,0,0.04); border: 1px solid var(--border-color); margin-top: 16px; }
         .toolbar-foot-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
         .toolbar-foot-row .vbar { width: 1px; height: 22px; background: var(--border-color); margin: 0 6px; }
-        .bulk-legend { font-size: 12px; font-weight: 800; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; display: inline-flex; align-items: center; gap: 5px; margin-right: 2px; }
+        .bulk-legend { font-size: 12px; font-weight: 800; color: var(--text-muted); letter-spacing: 0.02em; display: inline-flex; align-items: center; gap: 5px; margin-left: auto; margin-right: 2px; }
         .bulk-legend i, .bulk-legend svg { width: 14px; height: 14px; }
 
         .btn-group { display: flex; flex-wrap: wrap; gap: 8px; }
 
         /* Filtro por turno (pestaña entre la barra de búsqueda y los botones) */
-        .turno-select { flex: 0 0 auto; min-width: 150px; height: 38px; box-sizing: border-box; padding: 0 12px; background-color: var(--bg-color); border: 1px solid var(--border-color); border-radius: 10px; font-size: 13px; font-weight: 700; color: var(--primary-blue); font-family: inherit; outline: none; cursor: pointer; transition: all 0.2s; }
-        .turno-select:focus { background-color: white; border-color: var(--primary-blue); box-shadow: 0 0 0 3px rgba(38,63,164,0.1); }
-        .turno-select option { font-weight: 600; color: var(--text-main); }
+        .turno-select { flex: 0 0 auto; min-width: 150px; height: 38px; box-sizing: border-box; padding: 0 12px; background: var(--primary-blue); border: 1px solid var(--primary-blue); border-radius: 10px; font-size: 13px; font-weight: 700; color: #fff; font-family: inherit; outline: none; cursor: pointer; transition: all 0.2s; }
+        .turno-select:focus { background: #1a2a6e; border-color: #1a2a6e; box-shadow: 0 0 0 3px rgba(38,63,164,0.25); }
+        .turno-select option { font-weight: 600; color: var(--text-main); background: #fff; }
         /* Botones compactos (mismo alto): min-width 0 para que los 8 quepan en un renglón */
         .btn { display: inline-flex; align-items: center; justify-content: center; min-width: 0; gap: 6px; height: 38px; box-sizing: border-box; padding: 0 12px; border-radius: 10px; font-weight: 700; font-size: 12px; cursor: pointer; border: 1px solid transparent; font-family: inherit; transition: 0.2s; white-space: nowrap; }
         .btn i, .btn svg { width: 15px; height: 15px; }
@@ -253,11 +253,11 @@
                     </div>
                     <!-- Borrar filtros a la altura de la búsqueda (derecha) -->
                     <div class="filtros-row">
-                        <button class="btn btn-outline" id="btnBorrarFiltros"><i data-lucide="filter-x"></i> Borrar filtros</button>
+                        <button class="btn btn-primary btn-acc-tb" id="btnBorrarFiltros"><i data-lucide="filter-x"></i> Borrar filtros</button>
                     </div>
                     <!-- Filtros + acciones debajo de la búsqueda -->
                     <div class="btn-group" style="width:100%; margin-top:4px; gap:6px;">
-                        <div style="display:flex; flex-wrap:wrap; gap:6px; align-items:center;">
+                        <div style="display:flex; flex-wrap:wrap; gap:6px; align-items:center; width:100%;">
                             <select id="filtroTurno" class="turno-select" title="Filtrar por turno">
                                 <option value="todos">Turnos</option>
                             </select>
@@ -267,9 +267,9 @@
                             <select id="filtroDescanso" class="turno-select" title="Filtrar por descanso">
                                 <option value="todos">Descansos</option>
                             </select>
-                            <button class="btn btn-outline" id="btnEditar"><i data-lucide="pencil"></i> Editar</button>
-                            <button class="btn btn-outline" id="btnAddTrab"><i data-lucide="user-plus"></i> Agregar</button>
-                            <button class="btn btn-outline" id="btnDelTrab"><i data-lucide="user-minus"></i> Eliminar</button>
+                            <button class="btn btn-outline btn-acc-tb" id="btnEditar" style="margin-left:auto;"><i data-lucide="pencil"></i> Editar</button>
+                            <button class="btn btn-outline btn-acc-tb" id="btnAddTrab"><i data-lucide="user-plus"></i> Agregar</button>
+                            <button class="btn btn-outline btn-acc-tb" id="btnDelTrab"><i data-lucide="user-minus"></i> Eliminar</button>
                         </div>
                     </div>
                     <input type="file" id="csvFile" accept=".csv,text/csv" style="display:none;">
@@ -375,10 +375,10 @@
                 <!-- PIE: importar / plantilla / exportar / limpiar + descarga masiva (uso esporádico) -->
                 <div class="toolbar-foot">
                     <div class="toolbar-foot-row">
-                        <button class="btn btn-primary" id="btnImport"><i data-lucide="upload"></i> Importar CSV</button>
-                        <button class="btn btn-outline" id="btnTemplate"><i data-lucide="file-down"></i> Plantilla</button>
-                        <button class="btn btn-success" id="btnExport"><i data-lucide="download"></i> Exportar CSV</button>
-                        <button class="btn btn-danger" id="btnClear"><i data-lucide="trash-2"></i> Limpiar</button>
+                        <button class="btn btn-primary btn-foot" id="btnImport"><i data-lucide="upload"></i> Importar CSV</button>
+                        <button class="btn btn-outline btn-foot" id="btnTemplate"><i data-lucide="file-down"></i> Plantilla</button>
+                        <button class="btn btn-success btn-foot" id="btnExport"><i data-lucide="download"></i> Exportar CSV</button>
+                        <button class="btn btn-danger btn-foot" id="btnClear"><i data-lucide="trash-2"></i> Limpiar</button>
                         <span class="vbar"></span>
                         <span class="bulk-legend"><i data-lucide="layers"></i> Descarga masiva</span>
                         <button class="btn-bulk bk-kb" onclick="descargarTodos('kardex-blanco')"><i data-lucide="file"></i> Kardex en blanco</button>
@@ -516,21 +516,50 @@
             sel.value = existe ? actual : 'todas';
         }
 
-        // Llena el <select> de filtro con "Descansos" + los descansos presentes en la base
+        // ---- Descansos en cascada según el turno seleccionado ----
+        // Días de la semana: clave normalizada (sin acentos) + etiqueta para mostrar.
+        const DIAS_SEMANA = [
+            { k: 'lunes', label: 'lunes' },
+            { k: 'martes', label: 'martes' },
+            { k: 'miercoles', label: 'miércoles' },
+            { k: 'jueves', label: 'jueves' },
+            { k: 'viernes', label: 'viernes' },
+            { k: 'sabado', label: 'sábado' },
+            { k: 'domingo', label: 'domingo' }
+        ];
+        // Matutino/Vespertino: días duplicados (rotación del personal).
+        // Nocturno: un día de cada uno (igual que el filtro del código kardex).
+        const DESCANSOS_POR_TURNO = {
+            MATUTINO:   ['lunes','martes','martes','miercoles','miercoles','jueves','jueves','viernes','viernes','sabado','sabado','domingo'],
+            VESPERTINO: ['lunes','martes','martes','miercoles','miercoles','jueves','jueves','viernes','viernes','sabado','sabado','domingo'],
+            NOCTURNO:   ['lunes','martes','miercoles','jueves','viernes','sabado','domingo']
+        };
+        const _DIA_LABEL = {}; DIAS_SEMANA.forEach(d => _DIA_LABEL[d.k] = d.label);
+        const _ABBR_DIA = { LUN: 'lunes', MAR: 'martes', MIE: 'miercoles', JUE: 'jueves', VIE: 'viernes', SAB: 'sabado', DOM: 'domingo' };
+        const _FULL_DIA = { LUNES: 'lunes', MARTES: 'martes', MIERCOLES: 'miercoles', JUEVES: 'jueves', VIERNES: 'viernes', SABADO: 'sabado', DOMINGO: 'domingo' };
+        function _normDia(tok) {
+            const u = String(tok || '').toUpperCase().replace(/Á/g, 'A').replace(/É/g, 'E').replace(/Í/g, 'I').replace(/Ó/g, 'O').replace(/Ú/g, 'U').trim();
+            if (_ABBR_DIA[u]) return _ABBR_DIA[u];
+            if (_FULL_DIA[u]) return _FULL_DIA[u];
+            return null;
+        }
+        // Convierte el campo descansos (p.ej. "SAB-DOM" o "LUNES-MARTES") en una lista de claves de día.
+        function parseDescansosADias(str) {
+            const out = [];
+            String(str || '').split(/[-,;/\s]+/).forEach(tok => { const d = _normDia(tok); if (d && out.indexOf(d) === -1) out.push(d); });
+            return out;
+        }
+        // Llena el <select> de descansos según el turno elegido (cascada turno -> descansos).
         function cargarDescansos() {
             const sel = document.getElementById('filtroDescanso');
             if (!sel) return;
+            const turnoSel = (document.getElementById('filtroTurno') || {}).value || 'todos';
+            const t = String(turnoSel).toUpperCase();
+            const lista = DESCANSOS_POR_TURNO[t] || ['lunes','martes','miercoles','jueves','viernes','sabado','domingo'];
             const actual = (sel && sel.value) || 'todos';
-            const vals = [];
-            const seen = {};
-            DATA.forEach(r => {
-                const d = String(r.descansos || '').trim();
-                if (d && !seen[d.toUpperCase()]) { seen[d.toUpperCase()] = true; vals.push(d); }
-            });
-            vals.sort((a, b) => a.localeCompare(b, 'es'));
             sel.innerHTML = '<option value="todos">Descansos</option>' +
-                vals.map(d => '<option value="' + esc(d) + '">' + esc(d) + '</option>').join('');
-            const existe = actual === 'todos' || vals.some(d => d.toUpperCase() === actual.toUpperCase());
+                lista.map(k => '<option value="' + k + '">' + esc(_DIA_LABEL[k] || k) + '</option>').join('');
+            const existe = actual === 'todos' || lista.indexOf(actual) !== -1;
             sel.value = existe ? actual : 'todos';
         }
 
@@ -880,7 +909,7 @@
             const descanso = (document.getElementById('filtroDescanso') || {}).value || 'todos';
             const porTurno = (turno === 'todos') ? DATA : DATA.filter(r => String(r.turno || '').toUpperCase().indexOf(turno.toUpperCase()) >= 0);
             const porCat = (catCorta === 'todas') ? porTurno : porTurno.filter(r => cortaEfectiva(r).toUpperCase() === catCorta.toUpperCase());
-            const porDesc = (descanso === 'todos') ? porCat : porCat.filter(r => String(r.descansos || '').toUpperCase() === descanso.toUpperCase());
+            const porDesc = (descanso === 'todos') ? porCat : porCat.filter(r => parseDescansosADias(r.descansos).indexOf(descanso) !== -1);
             const list = q ? porDesc.filter(r => FIELDS.some(f => String(r[f]).toLowerCase().indexOf(q) >= 0) || cortaEfectiva(r).toLowerCase().indexOf(q) >= 0) : porDesc;
             const tbody = document.getElementById('db-tbody');
             const empty = document.getElementById('empty-state');
@@ -1015,9 +1044,6 @@
         //    (≈ "Anecdotario horizontal"), para que los 4 queden idénticos.
         // Se mide en tiempo de ejecución para ser robusto ante la fuente Inter.
         function uniformizarBotonesToolbar() {
-            const btns = Array.from(document.querySelectorAll('#toolbar .btn'));
-            const bulks = Array.from(document.querySelectorAll('#toolbar .btn-bulk'));
-            if (!btns.length || !bulks.length) return;
             const medir = el => {
                 const prev = el.style.minWidth;
                 el.style.minWidth = '0';
@@ -1025,12 +1051,12 @@
                 el.style.minWidth = prev;
                 return w;
             };
-            // "Kardex en blanco" es el primer .btn-bulk (bk-kb): ancho de referencia izquierdo.
-            const wIzq = medir(bulks[0]);
-            // Ancho del botón más ancho del grupo derecho (referencia derecha).
-            const wDer = Math.max.apply(null, bulks.map(medir));
-            btns.forEach(b => b.style.minWidth = wIzq + 'px');
-            bulks.forEach(b => b.style.minWidth = wDer + 'px');
+            // Grupo de acciones (Borrar filtros, Editar, Agregar, Eliminar): mismo ancho.
+            const accion = Array.from(document.querySelectorAll('.btn-acc-tb'));
+            if (accion.length) { const w = Math.max.apply(null, accion.map(medir)); if (w > 0) accion.forEach(b => b.style.minWidth = w + 'px'); }
+            // Grupo del pie (Importar, Plantilla, Exportar, Limpiar): mismo ancho que Importar CSV.
+            const foot = Array.from(document.querySelectorAll('.toolbar-foot .btn-foot'));
+            if (foot.length) { const w = Math.max.apply(null, foot.map(medir)); if (w > 0) foot.forEach(b => b.style.minWidth = w + 'px'); }
         }
         document.addEventListener('DOMContentLoaded', () => {
             // Menú lateral

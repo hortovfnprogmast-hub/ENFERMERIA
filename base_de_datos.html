@@ -51,12 +51,12 @@
 
         /* TOOLBAR: buscador y botones en la MISMA LÍNEA horizontal */
         .toolbar { background: white; border-radius: 16px; padding: 14px 16px; box-shadow: 0 4px 10px rgba(0,0,0,0.04); border: 1px solid var(--border-color); margin-bottom: 16px; display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
-        .search-wrap { position: relative; flex: 1 1 280px; min-width: 240px; }
+        .search-wrap { position: relative; flex: 1 1 220px; min-width: 200px; }
         /* Icono de la lupa a la misma altura que la barra: se apunta a i Y svg
            porque lucide reemplaza el <i> por <svg> y el selector de solo i perdía
            la posición absoluta (el ícono quedaba arriba de la barra). */
-        .search-wrap i, .search-wrap svg { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: var(--text-muted); width: 18px; height: 18px; pointer-events: none; }
-        .search-input { width: 100%; padding: 11px 14px 11px 38px; background-color: var(--bg-color); border: 1px solid transparent; border-radius: 10px; font-size: 14px; color: var(--text-main); box-sizing: border-box; outline: none; transition: all 0.2s; font-family: inherit; }
+        .search-wrap i, .search-wrap svg { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--text-muted); width: 15px; height: 15px; pointer-events: none; }
+        .search-input { width: 100%; padding: 8px 12px 8px 32px; background-color: var(--bg-color); border: 1px solid transparent; border-radius: 9px; font-size: 13px; color: var(--text-main); box-sizing: border-box; outline: none; transition: all 0.2s; font-family: inherit; }
         .search-input:focus { background-color: white; border-color: var(--primary-blue); box-shadow: 0 0 0 3px rgba(38,63,164,0.1); }
 
         .btn-group { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -137,11 +137,21 @@
         .btn-modal.btn-ok { background: var(--primary-blue); color: white; }
 
         /* Modo eliminación: las filas son seleccionables. */
-        .banner-eliminar { display: none; background: #fef2f2; border: 1px solid #fecaca; color: #b91c1c; padding: 8px 14px; border-radius: 10px; font-size: 13px; font-weight: 700; margin-bottom: 10px; text-align: center; }
-        .banner-eliminar.show { display: block; }
+        /* Banner de acción (selección / edición de fila). */
+        .banner-accion { display: none; background: #eff4ff; border: 1px solid #c7d6f5; color: var(--primary-blue); padding: 8px 14px; border-radius: 10px; font-size: 13px; font-weight: 700; margin-bottom: 10px; align-items: center; gap: 12px; }
+        .banner-accion.show { display: flex; }
+        .banner-accion.msg-eliminar { background: #fef2f2; border-color: #fecaca; color: #b91c1c; }
+        .banner-accion .banner-msg { flex: 1; }
+        .banner-accion .banner-btns { display: flex; gap: 8px; }
+        .banner-btn { padding: 6px 14px; border-radius: 8px; font-weight: 700; border: none; cursor: pointer; font-family: inherit; font-size: 13px; }
+        .banner-btn.btn-guardar { background: var(--success); color: white; }
+        .banner-btn.btn-cancelar { background: white; color: var(--text-main); border: 1px solid var(--border-color); }
+        /* Modo selección: las filas son clicables. */
         table.db-table.seleccionando tbody tr { cursor: pointer; }
-        table.db-table.seleccionando tbody tr:hover td { background: #fee2e2 !important; }
-        table.db-table.seleccionando tbody tr:hover td.col-num { background: #fecaca !important; }
+        table.db-table.seleccionando tbody tr:hover td { background: #e8effc !important; }
+        table.db-table.seleccionando tbody tr:hover td.col-num { background: #c7d6f5 !important; }
+        table.db-table.seleccionando-eliminar tbody tr:hover td { background: #fee2e2 !important; }
+        table.db-table.seleccionando-eliminar tbody tr:hover td.col-num { background: #fecaca !important; }
 
         td.text-left { text-align: left !important; padding-left: 8px !important; }
         td.vac-cell { font-weight: 700; }
@@ -228,29 +238,33 @@
                         <i data-lucide="search"></i>
                         <input type="text" id="searchInput" class="search-input" placeholder="Buscar por cualquier encabezado: nombre, matrícula, categoría, CURP, servicio...">
                     </div>
-                    <!-- Filtro automático por turno: matutino, vespertino, nocturno o JA -->
-                    <select id="filtroTurno" class="turno-select" title="Filtrar por turno">
-                        <option value="todos">Todos los turnos</option>
-                    </select>
-                    <select id="filtroCatCorta" class="turno-select" title="Filtrar por categoría corta">
-                        <option value="todas">Todas las categorías</option>
-                    </select>
                     <div class="btn-group" style="width:100%; margin-top:4px; gap:6px;">
-                        <div style="display:flex; flex-wrap:wrap; gap:6px;">
+                        <!-- Fila 1: importar / plantilla / exportar / limpiar + descarga masiva (misma altura) -->
+                        <div style="display:flex; flex-wrap:wrap; gap:6px; align-items:center;">
                             <button class="btn btn-primary" id="btnImport"><i data-lucide="upload"></i> Importar CSV</button>
                             <button class="btn btn-outline" id="btnTemplate"><i data-lucide="file-down"></i> Plantilla</button>
                             <button class="btn btn-success" id="btnExport"><i data-lucide="download"></i> Exportar CSV</button>
                             <button class="btn btn-danger" id="btnClear"><i data-lucide="trash-2"></i> Limpiar</button>
-                            <button class="btn btn-outline" id="btnEditar"><i data-lucide="pencil"></i> Editar</button>
-                            <button class="btn btn-outline" id="btnAddTrab"><i data-lucide="user-plus"></i> Agregar trabajador</button>
-                            <button class="btn btn-outline" id="btnDelTrab"><i data-lucide="user-minus"></i> Eliminar trabajador</button>
-                        </div>
-                        <div style="display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin-left:auto;">
-                            <span style="font-size:12px;color:var(--text-muted);font-weight:700;">Descarga masiva (toda la base):</span>
+                            <span style="width:1px; height:22px; background:var(--border-color); margin:0 4px;"></span>
                             <button class="btn-bulk bk-kb" onclick="descargarTodos('kardex-blanco')"><i data-lucide="file"></i> Kardex en blanco</button>
                             <button class="btn-bulk bk-kv" onclick="descargarTodos('kardex-vacaciones')"><i data-lucide="calendar-check"></i> Kardex con vacaciones</button>
                             <button class="btn-bulk bk-ah" onclick="descargarTodos('anecdotario-h')"><i data-lucide="rectangle-horizontal"></i> Anecdotario horizontal</button>
                             <button class="btn-bulk bk-av" onclick="descargarTodos('anecdotario-v')"><i data-lucide="rectangle-vertical"></i> Anecdotario vertical</button>
+                        </div>
+                        <!-- Fila 2: filtros (Turnos / Categorías / Descansos) + Editar / Agregar / Eliminar -->
+                        <div style="display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin-left:auto;">
+                            <select id="filtroTurno" class="turno-select" title="Filtrar por turno">
+                                <option value="todos">Turnos</option>
+                            </select>
+                            <select id="filtroCatCorta" class="turno-select" title="Filtrar por categoría">
+                                <option value="todas">Categorías</option>
+                            </select>
+                            <select id="filtroDescanso" class="turno-select" title="Filtrar por descanso">
+                                <option value="todos">Descansos</option>
+                            </select>
+                            <button class="btn btn-outline" id="btnEditar"><i data-lucide="pencil"></i> Editar</button>
+                            <button class="btn btn-outline" id="btnAddTrab"><i data-lucide="user-plus"></i> Agregar</button>
+                            <button class="btn btn-outline" id="btnDelTrab"><i data-lucide="user-minus"></i> Eliminar</button>
                         </div>
                     </div>
                     <input type="file" id="csvFile" accept=".csv,text/csv" style="display:none;">
@@ -261,7 +275,10 @@
                     ¿Sin CSV todavía? <a id="lnkTemplate">Descarga la plantilla</a> con el orden de columnas y rellénala en Excel o Bloc de notas.
                 </div>
 
-                <div class="banner-eliminar" id="banner-eliminar">Modo eliminación: haz clic en la fila que deseas quitar. Pulsa de nuevo "Eliminar trabajador" para cancelar.</div>
+                <div class="banner-accion" id="banner-accion">
+                    <span class="banner-msg" id="banner-msg"></span>
+                    <div class="banner-btns" id="banner-btns"></div>
+                </div>
 
                 <!-- TABLA -->
                 <div class="table-card" id="tableCard">
@@ -444,18 +461,18 @@
                 }
             } catch (e) { TURNOS = TURNOS_DEFAULT.slice(); }
         }
-        // Llena el <select> de filtro con "Todos" + los turnos del catálogo
+        // Llena el <select> de filtro con "Turnos" + los turnos del catálogo
         function cargarTurnos() {
             loadTurnosCatalogo();
             const sel = document.getElementById('filtroTurno');
             const actual = (sel && sel.value) || 'todos';
-            sel.innerHTML = '<option value="todos">Todos los turnos</option>' +
+            sel.innerHTML = '<option value="todos">Turnos</option>' +
                 TURNOS.map(t => '<option value="' + t.replace(/"/g, '&quot;') + '">' + esc(t) + '</option>').join('');
             const existe = actual === 'todos' || TURNOS.map(t => t.toUpperCase()).indexOf(actual.toUpperCase()) >= 0;
             sel.value = existe ? actual : 'todos';
         }
 
-        // Llena el <select> de filtro con "Todas" + las categorías cortas presentes en la base
+        // Llena el <select> de filtro con "Categorías" + las categorías cortas presentes en la base
         function cargarCatCortas() {
             const sel = document.getElementById('filtroCatCorta');
             if (!sel) return;
@@ -467,10 +484,28 @@
                 if (c && !seen[c.toUpperCase()]) { seen[c.toUpperCase()] = true; cats.push(c); }
             });
             cats.sort((a, b) => a.localeCompare(b, 'es'));
-            sel.innerHTML = '<option value="todas">Todas las categorías</option>' +
+            sel.innerHTML = '<option value="todas">Categorías</option>' +
                 cats.map(c => '<option value="' + esc(c) + '">' + esc(c) + '</option>').join('');
             const existe = actual === 'todas' || cats.some(c => c.toUpperCase() === actual.toUpperCase());
             sel.value = existe ? actual : 'todas';
+        }
+
+        // Llena el <select> de filtro con "Descansos" + los descansos presentes en la base
+        function cargarDescansos() {
+            const sel = document.getElementById('filtroDescanso');
+            if (!sel) return;
+            const actual = (sel && sel.value) || 'todos';
+            const vals = [];
+            const seen = {};
+            DATA.forEach(r => {
+                const d = String(r.descansos || '').trim();
+                if (d && !seen[d.toUpperCase()]) { seen[d.toUpperCase()] = true; vals.push(d); }
+            });
+            vals.sort((a, b) => a.localeCompare(b, 'es'));
+            sel.innerHTML = '<option value="todos">Descansos</option>' +
+                vals.map(d => '<option value="' + esc(d) + '">' + esc(d) + '</option>').join('');
+            const existe = actual === 'todos' || vals.some(d => d.toUpperCase() === actual.toUpperCase());
+            sel.value = existe ? actual : 'todos';
         }
 
         // ---- Catálogos para los dropdowns de edición ----
@@ -564,6 +599,7 @@
 
         // ---- Importar CSV ----
         function importCSVFile(file) {
+            if (editingRowIdx != null) { appAlert('Termina o cancela la edición antes de importar.'); return; }
             const reader = new FileReader();
             reader.onload = e => {
                 try {
@@ -596,8 +632,13 @@
             reader.readAsText(file, 'utf-8');
         }
 
-        // ---- Modo edición de filas ----
-        let isEditing = false;
+        // ---- Editar / Agregar / Eliminar (por fila, sin mover el resto de la BD) ----
+        // Solo se edita UNA fila a la vez (editingRowIdx). El resto de la base
+        // permanece intacto y en su posición original: nunca se reordena ni se
+        // vuelve editable, así el contenido existente no se "mueve".
+        let editingRowIdx = null;     // índice en DATA de la fila en edición (null = ninguna)
+        let addingNew = false;        // true si la fila en edición es un registro nuevo (cancelar la quita)
+        let modoSeleccion = null;     // 'editar' | 'eliminar' | null (modo selección de fila)
         // Columnas editables con lista desplegable (select) tomada del módulo correspondiente.
         const DROP_FIELDS = ['categoria','categoria_corta','descansos','turno','tipo_plaza','tipo_contratacion','servicio1','servicio2','vac_r1','vac_r2','vac_r3','vac_r4','vac_m1','vac_m2','vac_m3','vac_m4'];
         // Columnas sin módulo dedicado: combobox (input + datalist) con sugerencias de la BD.
@@ -629,15 +670,78 @@
             return '<input class="cell-input" data-idx="' + idx + '" data-field="' + f + '" value="' + valEsc + '">';
         }
 
-        // Recolectar los cambios de todas las celdas editables visibles y guardar.
-        function guardarEdicion() {
-            document.querySelectorAll('#db-tbody .cell-input, #db-tbody .cell-select').forEach(el => {
-                const idx = parseInt(el.dataset.idx, 10);
-                const f = el.dataset.field;
-                if (DATA[idx]) DATA[idx][f] = el.value;
+        // Duplicados: impide agregar/guardar si plaza, matrícula o nombre ya existen.
+        function hayDuplicado(r, exceptIdx) {
+            const pl = String(r.plaza || '').trim().toUpperCase();
+            const mt = String(r.matricula || '').trim().toUpperCase();
+            const nm = String(r.nombre || '').trim().toUpperCase();
+            for (let i = 0; i < DATA.length; i++) {
+                if (i === exceptIdx) continue;
+                const o = DATA[i];
+                if (pl && String(o.plaza || '').trim().toUpperCase() === pl) return 'plaza';
+                if (mt && String(o.matricula || '').trim().toUpperCase() === mt) return 'matrícula';
+                if (nm && String(o.nombre || '').trim().toUpperCase() === nm) return 'nombre';
+            }
+            return null;
+        }
+        // Recolecta los cambios de la fila en edición y la guarda (validando duplicados).
+        function guardarFila() {
+            const idx = editingRowIdx;
+            if (idx == null || !DATA[idx]) return;
+            // Copia temporal: no toca DATA hasta pasar la validación de duplicados.
+            const temp = Object.assign({}, DATA[idx]);
+            document.querySelectorAll('#db-tbody .cell-input[data-idx="' + idx + '"], #db-tbody .cell-select[data-idx="' + idx + '"]').forEach(el => {
+                temp[el.dataset.field] = el.value;
             });
+            const dup = hayDuplicado(temp, idx);
+            if (dup) { appAlert('No se puede guardar: ya existe un trabajador con esa ' + dup + '.'); return; }
+            DATA[idx] = temp;
             saveLocal(); saveCloud();
-            isEditing = false;
+            addingNew = false; editingRowIdx = null;
+            render();
+            const counter = document.getElementById('result-count');
+            if (counter) counter.innerHTML = '<b>Cambios guardados</b> correctamente en la base de datos.';
+        }
+        // Cancela la edición (si era una fila nueva, la quita de la base).
+        function cancelarFila() {
+            const idx = editingRowIdx;
+            if (idx != null && addingNew && DATA[idx]) {
+                DATA.splice(idx, 1);
+                saveLocal(); saveCloud();
+            }
+            addingNew = false; editingRowIdx = null;
+            render();
+        }
+        // Maneja el clic en una fila según el modo de selección activo.
+        function seleccionarFila(idx) {
+            if (idx == null || !DATA[idx]) return;
+            if (modoSeleccion === 'editar') {
+                modoSeleccion = null;
+                editingRowIdx = idx; addingNew = false;
+                render();
+                const inp = document.querySelector('#db-tbody tr[data-idx="' + idx + '"] input.cell-input[data-field="plaza"]');
+                if (inp) inp.focus();
+            } else if (modoSeleccion === 'eliminar') {
+                eliminarTrabajadorIdx(idx);
+            }
+        }
+        // Banner de acción: mensaje + (opcional) botones Guardar/Cancelar.
+        function mostrarBanner(msg, conGuardar, esEliminar) {
+            const b = document.getElementById('banner-accion');
+            if (!b) return;
+            document.getElementById('banner-msg').textContent = msg;
+            b.classList.toggle('msg-eliminar', !!esEliminar);
+            const btns = document.getElementById('banner-btns');
+            btns.innerHTML = '';
+            if (conGuardar) {
+                const g = document.createElement('button'); g.className = 'banner-btn btn-guardar'; g.textContent = 'Guardar'; g.onclick = guardarFila;
+                const c = document.createElement('button'); c.className = 'banner-btn btn-cancelar'; c.textContent = 'Cancelar'; c.onclick = cancelarFila;
+                btns.appendChild(g); btns.appendChild(c);
+            }
+            b.classList.add('show');
+        }
+        function ocultarBanner() {
+            const b = document.getElementById('banner-accion'); if (b) b.classList.remove('show');
         }
 
         // ---- Modal de la app (reemplaza confirm/alert nativos) ----
@@ -666,33 +770,43 @@
             appModal(msg, [{ label: 'Aceptar', cls: 'btn-ok', onClick: onOk }]);
         }
 
-        // ---- Agregar / Eliminar trabajador ----
-        let eliminando = false;
-        // Agrega una fila vacía y entra en modo edición para capturarla.
+        // ---- Editar: pide seleccionar la fila y luego la edita en línea. ----
+        function toggleEditar() {
+            if (editingRowIdx != null) { appAlert('Pulsa Guardar o Cancelar en el aviso para terminar la edición.'); return; }
+            if (!DATA.length) { appAlert('No hay registros para editar. Importa un CSV primero.'); return; }
+            modoSeleccion = (modoSeleccion === 'editar') ? null : 'editar';
+            render();
+        }
+
+        // ---- Agregar: añade una fila al final, la muestra y la deja lista para capturar. ----
         function agregarTrabajador() {
+            if (editingRowIdx != null) { appAlert('Pulsa Guardar o Cancelar en el aviso para terminar la edición.'); return; }
+            // Limpiar filtros para que la fila nueva se vea al final, en su posición real.
+            const s = document.getElementById('searchInput'); if (s) s.value = '';
+            const ft = document.getElementById('filtroTurno'); if (ft) ft.value = 'todos';
+            const fc = document.getElementById('filtroCatCorta'); if (fc) fc.value = 'todas';
+            const fd = document.getElementById('filtroDescanso'); if (fd) fd.value = 'todos';
+            modoSeleccion = null;
             const vacio = {};
             FIELDS.forEach(f => { vacio[f] = ''; });
             DATA.push(vacio);
-            saveLocal(); saveCloud();
-            isEditing = true;
-            const btn = document.getElementById('btnEditar');
-            if (btn) { btn.innerHTML = SAVE_ICON; btn.classList.remove('btn-outline'); btn.classList.add('btn-success'); }
+            editingRowIdx = DATA.length - 1;
+            addingNew = true;
             render();
-            if (window.lucide) { try { lucide.createIcons(); } catch (e) {} }
-            const counter = document.getElementById('result-count');
-            if (counter) counter.innerHTML = '<b>Trabajador agregado.</b> Captura sus datos y pulsa <b>Guardar</b>.';
-            // Enfocar la plaza del nuevo registro (última fila visible).
+            // Llevar la tabla hasta el final para que se vea la fila agregada.
+            const scroll = document.querySelector('.table-scroll');
+            if (scroll) scroll.scrollTop = scroll.scrollHeight;
             const filas = document.querySelectorAll('#db-tbody tr');
             if (filas.length) { const inp = filas[filas.length - 1].querySelector('input.cell-input[data-field="plaza"]'); if (inp) inp.focus(); }
         }
-        // Alterna el modo eliminación: al pulsar, las filas son seleccionables.
-        function toggleEliminarTrabajador() {
+
+        // ---- Eliminar: pide seleccionar la fila y confirma con un submenú. ----
+        function toggleEliminar() {
+            if (editingRowIdx != null) { appAlert('Pulsa Guardar o Cancelar en el aviso para terminar la edición.'); return; }
             if (!DATA.length) { appAlert('No hay registros para eliminar.'); return; }
-            if (isEditing) { appAlert('Termina o cancela la edición antes de eliminar un trabajador.'); return; }
-            eliminando = !eliminando;
+            modoSeleccion = (modoSeleccion === 'eliminar') ? null : 'eliminar';
             render();
         }
-        // Elimina el registro de la fila seleccionada (tras confirmación).
         function eliminarTrabajadorIdx(idx) {
             if (idx == null || !DATA[idx]) return;
             const r = DATA[idx];
@@ -700,7 +814,7 @@
             appConfirm('¿Eliminar a "' + desc + '" de la base de datos?', () => {
                 DATA.splice(idx, 1);
                 saveLocal(); saveCloud();
-                eliminando = false;
+                modoSeleccion = null;
                 render();
                 const counter = document.getElementById('result-count');
                 if (counter) counter.innerHTML = '<b>Trabajador eliminado.</b> Quedan ' + DATA.length + ' registro(s).';
@@ -716,12 +830,15 @@
         // ---- Render de la tabla ----
         function render() {
             cargarCatCortas();
+            cargarDescansos();
             const q = (document.getElementById('searchInput').value || '').trim().toLowerCase();
             const turno = (document.getElementById('filtroTurno') || {}).value || 'todos';
             const catCorta = (document.getElementById('filtroCatCorta') || {}).value || 'todas';
+            const descanso = (document.getElementById('filtroDescanso') || {}).value || 'todos';
             const porTurno = (turno === 'todos') ? DATA : DATA.filter(r => String(r.turno || '').toUpperCase().indexOf(turno.toUpperCase()) >= 0);
             const porCat = (catCorta === 'todas') ? porTurno : porTurno.filter(r => cortaEfectiva(r).toUpperCase() === catCorta.toUpperCase());
-            const list = q ? porCat.filter(r => FIELDS.some(f => String(r[f]).toLowerCase().indexOf(q) >= 0) || cortaEfectiva(r).toLowerCase().indexOf(q) >= 0) : porCat;
+            const porDesc = (descanso === 'todos') ? porCat : porCat.filter(r => String(r.descansos || '').toUpperCase() === descanso.toUpperCase());
+            const list = q ? porDesc.filter(r => FIELDS.some(f => String(r[f]).toLowerCase().indexOf(q) >= 0) || cortaEfectiva(r).toLowerCase().indexOf(q) >= 0) : porDesc;
             const tbody = document.getElementById('db-tbody');
             const empty = document.getElementById('empty-state');
             const counter = document.getElementById('result-count');
@@ -740,17 +857,18 @@
 
             const html = list.map((r, i) => {
                 const idx = DATA.indexOf(r);
-                const cells = FIELDS.map(f => '<td class="' + cellClass(f) + '">' + (isEditing ? cellEditHTML(r, f, idx) : esc(f === 'categoria_corta' ? cortaEfectiva(r) : r[f])) + '</td>').join('');
-                return '<tr data-idx="' + idx + '"' + (isEditing ? ' class="editing"' : '') + '><td class="col-num sticky-col c0">' + (i + 1) + '</td>' + cells + accionesHTML(idx) + '</tr>';
+                const enEdicion = (idx === editingRowIdx);
+                const cells = FIELDS.map(f => '<td class="' + cellClass(f) + '">' + (enEdicion ? cellEditHTML(r, f, idx) : esc(f === 'categoria_corta' ? cortaEfectiva(r) : r[f])) + '</td>').join('');
+                return '<tr data-idx="' + idx + '"' + (enEdicion ? ' class="editing"' : '') + '><td class="col-num sticky-col c0">' + (i + 1) + '</td>' + cells + accionesHTML(idx) + '</tr>';
             }).join('');
             tbody.innerHTML = html;
-            if (isEditing) {
+            if (editingRowIdx != null) {
                 // Datalist de horarios (sugerencias de los valores ya en la BD).
                 let dl = document.getElementById('dl-horario');
                 if (!dl) { dl = document.createElement('datalist'); dl.id = 'dl-horario'; document.body.appendChild(dl); }
                 dl.innerHTML = distinctField('horario').map(o => '<option value="' + esc(o) + '">').join('');
                 // Al cambiar la categoría, autocompletar la categoría corta con el mapeo
-                // guardado en categoria.html (el usuario puede cambiarla después).
+                // guardado en categoria.html (solo en la fila en edición).
                 tbody.querySelectorAll('select.cell-select[data-field="categoria"]').forEach(sel => {
                     sel.addEventListener('change', () => {
                         const idx = parseInt(sel.dataset.idx, 10);
@@ -760,11 +878,26 @@
                     });
                 });
             }
-            // Modo eliminación: marcar la tabla y mostrar el banner.
+            // Modo selección: marcar la tabla y el tipo (editar / eliminar).
             const tbl = document.querySelector('table.db-table');
-            if (tbl) tbl.classList.toggle('seleccionando', !!eliminando);
-            const banner = document.getElementById('banner-eliminar');
-            if (banner) banner.classList.toggle('show', !!eliminando);
+            if (tbl) {
+                const sel = (modoSeleccion === 'editar' || modoSeleccion === 'eliminar');
+                tbl.classList.toggle('seleccionando', sel);
+                tbl.classList.toggle('seleccionando-eliminar', modoSeleccion === 'eliminar');
+            }
+            // Banner de acción según el estado.
+            if (editingRowIdx != null) {
+                mostrarBanner(addingNew ? 'Captura los datos del nuevo trabajador y pulsa Guardar.' : 'Edita las celdas del trabajador y pulsa Guardar.', true, false);
+            } else if (modoSeleccion === 'editar') {
+                mostrarBanner('Selecciona la fila que deseas editar.', false, false);
+            } else if (modoSeleccion === 'eliminar') {
+                mostrarBanner('Selecciona la fila que deseas eliminar.', false, true);
+            } else {
+                ocultarBanner();
+            }
+            // Durante edición / selección, bloquear filtros y búsqueda para no perder la fila.
+            const enAccion = (editingRowIdx != null || modoSeleccion != null);
+            ['searchInput','filtroTurno','filtroCatCorta','filtroDescanso'].forEach(id => { const el = document.getElementById(id); if (el) el.disabled = enAccion; });
             if (window.lucide) { try { lucide.createIcons(); } catch (e) {} }
 
             const total = DATA.length, shown = list.length;
@@ -791,6 +924,7 @@
 
         // ---- Limpiar ----
         function clearData() {
+            if (editingRowIdx != null) { appAlert('Termina o cancela la edición antes de limpiar la base.'); return; }
             if (!DATA.length) { appAlert('La base de datos ya está vacía.'); return; }
             appConfirm('¿Eliminar los ' + DATA.length + ' registros de la base de datos?\nEsta acción no se puede deshacer.', () => {
                 DATA = []; saveLocal(); saveCloud();
@@ -871,6 +1005,7 @@
             // Cargar datos guardados, mapeo de categorías cortas y catálogo de turnos
             loadCortas();
             cargarTurnos();
+            cargarDescansos();
             loadCatalogos();
             loadLocal();
             render();
@@ -906,6 +1041,7 @@
                     if (!TURNOS.length) TURNOS = TURNOS_DEFAULT.slice();
                     try { localStorage.setItem(TURNOS_KEY, JSON.stringify(TURNOS)); } catch (e) {}
                     cargarTurnos();
+                    cargarDescansos();
                 }
                 if (dDesc.exists && Array.isArray(dDesc.data().descansos)) {
                     DESCANSOS = dDesc.data().descansos.slice();
@@ -949,6 +1085,7 @@
             document.getElementById('searchInput').addEventListener('input', render);
             document.getElementById('filtroTurno').addEventListener('change', render);
             document.getElementById('filtroCatCorta').addEventListener('change', render);
+            document.getElementById('filtroDescanso').addEventListener('change', render);
 
             // Botones
             const fileInput = document.getElementById('csvFile');
@@ -961,38 +1098,17 @@
             document.getElementById('lnkTemplate').addEventListener('click', downloadTemplate);
             document.getElementById('btnExport').addEventListener('click', exportCSV);
             document.getElementById('btnClear').addEventListener('click', clearData);
-            // Editar / Guardar: alterna el modo edición de las filas de la base de datos.
-            document.getElementById('btnEditar').addEventListener('click', () => {
-                if (!DATA.length) { appAlert('No hay registros para editar. Importa un CSV primero.'); return; }
-                const btn = document.getElementById('btnEditar');
-                const guardar = isEditing;
-                if (guardar) {
-                    guardarEdicion();   // recolecta cambios, guarda local + nube, isEditing=false
-                    btn.innerHTML = EDIT_ICON;
-                    btn.classList.remove('btn-success');
-                    btn.classList.add('btn-outline');
-                } else {
-                    isEditing = true;
-                    btn.innerHTML = SAVE_ICON;
-                    btn.classList.remove('btn-outline');
-                    btn.classList.add('btn-success');
-                }
-                render();
-                if (window.lucide) { try { lucide.createIcons(); } catch (e) {} }
-                if (guardar) {
-                    const counter = document.getElementById('result-count');
-                    if (counter) { counter.innerHTML = '<b>Cambios guardados</b> correctamente en la base de datos.'; }
-                }
-            });
-            // Agregar / Eliminar trabajador
+            // Editar / Agregar / Eliminar: por fila, sin mover el resto de la base.
+            document.getElementById('btnEditar').addEventListener('click', toggleEditar);
             document.getElementById('btnAddTrab').addEventListener('click', agregarTrabajador);
-            document.getElementById('btnDelTrab').addEventListener('click', toggleEliminarTrabajador);
-            // Click en fila para eliminar (modo selección).
+            document.getElementById('btnDelTrab').addEventListener('click', toggleEliminar);
+            // Click en fila: según el modo de selección activo (editar / eliminar).
             document.getElementById('db-tbody').addEventListener('click', (e) => {
-                if (!eliminando) return;
+                if (!modoSeleccion) return;
+                if (e.target.closest('.btn-accion')) return;   // ignorar botones de descarga de la fila
                 const tr = e.target.closest('tr[data-idx]');
                 if (!tr) return;
-                eliminarTrabajadorIdx(parseInt(tr.dataset.idx, 10));
+                seleccionarFila(parseInt(tr.dataset.idx, 10));
             });
 
             // Arrastrar y soltar CSV sobre la tarjeta de la tabla

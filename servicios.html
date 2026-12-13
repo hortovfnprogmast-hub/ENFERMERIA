@@ -146,6 +146,32 @@
 
         .toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); background: var(--success); color: white; padding: 12px 22px; border-radius: 999px; font-weight: 700; font-size: 14px; box-shadow: 0 6px 18px rgba(0,0,0,0.2); z-index: 9999; opacity: 0; transition: opacity 0.3s; pointer-events: none; }
         .toast.show { opacity: 1; }
+
+        /* Modal de la app (confirmación / aviso) con la misma interfaz que el resto. */
+        .modal-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.6); z-index: 10000; align-items: center; justify-content: center; padding: 20px; box-sizing: border-box; }
+        .modal-overlay.show { display: flex; }
+        .modal-small { background: white; padding: 25px; border-radius: 16px; width: 100%; max-width: 380px; text-align: center; box-shadow: 0 10px 25px rgba(0,0,0,0.2); }
+        .modal-small .modal-icon { width: 44px; height: 44px; margin: 0 auto 12px; color: var(--primary-blue); }
+        .modal-small p { font-size: 15px; color: var(--text-main); margin: 0 0 20px 0; font-weight: 600; line-height: 1.5; }
+        .modal-buttons { display: flex; gap: 10px; }
+        .btn-modal { flex: 1; padding: 12px; border-radius: 8px; font-weight: 700; border: none; cursor: pointer; transition: 0.2s; font-family: 'Inter', sans-serif; font-size: 15px; }
+        .btn-modal.btn-yes { background: var(--danger); color: white; }
+        .btn-modal.btn-no { background: white; color: var(--text-main); border: 1px solid var(--border-color); }
+        .btn-modal.btn-ok { background: var(--primary-blue); color: white; }
+
+        /* Panel de autocompletado de trabajadores (plaza / matrícula / nombre)
+           que muestra plaza + matrícula + nombre + categoría corta. */
+        .ac-panel { position: absolute; z-index: 10001; background: #fff; border: 1px solid var(--border-color); border-radius: 8px; box-shadow: 0 8px 20px rgba(0,0,0,0.18); max-height: 280px; overflow-y: auto; min-width: 460px; font-family: 'Inter', sans-serif; font-size: 12px; }
+        .ac-row { display: flex; gap: 10px; padding: 7px 12px; border-bottom: 1px solid #f1f5f9; cursor: pointer; align-items: center; }
+        .ac-row:last-child { border-bottom: none; }
+        .ac-row:hover, .ac-row.active { background: var(--light-blue); }
+        .ac-row .ac-plaza { font-weight: 700; color: var(--primary-blue); min-width: 72px; }
+        .ac-row .ac-mat { min-width: 92px; color: var(--text-muted); font-family: 'Courier New', monospace; }
+        .ac-row .ac-nom { flex: 1; color: var(--text-main); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .ac-row .ac-corta { min-width: 86px; text-align: right; color: #64748b; font-size: 11px; font-weight: 600; }
+        .ac-head { display: flex; gap: 10px; padding: 6px 12px; background: #f8fafc; border-bottom: 1px solid var(--border-color); font-size: 10px; font-weight: 800; color: var(--text-muted); text-transform: uppercase; }
+        .ac-head .ac-plaza { min-width: 72px; } .ac-head .ac-mat { min-width: 92px; } .ac-head .ac-nom { flex: 1; } .ac-head .ac-corta { min-width: 86px; text-align: right; }
+        .ac-empty { padding: 12px; color: var(--text-muted); text-align: center; font-size: 12px; }
     </style>
 </head>
 <body>
@@ -222,6 +248,15 @@
 
     <div class="toast" id="toast">Guardado</div>
 
+    <!-- Modal de la app (confirmación / aviso) -->
+    <div id="app-modal" class="modal-overlay">
+        <div class="modal-small">
+            <div class="modal-icon"><i data-lucide="alert-circle"></i></div>
+            <p id="app-modal-msg"></p>
+            <div class="modal-buttons" id="app-modal-buttons"></div>
+        </div>
+    </div>
+
     <script>
         // ===== Firebase =====
         const firebaseConfig = {
@@ -284,6 +319,19 @@
             if (t.indexOf('NOCTURNO') >= 0) return 'T. NOCTURNO';
             if (t.indexOf('JORNADA') >= 0 || t.indexOf('ACUMULADA') >= 0 || t === 'JA') return 'T. J.A.';
             return 'T. VESPERTINO';
+        }
+
+        // Color de fondo para la celda de día de descanso, según el turno del
+        // trabajador (matutino/JA = azul del formato, vespertino = verde,
+        // nocturno = rojo). Usa los mismos colores que el encabezado del formato.
+        // Si el trabajador no tiene turno definido, usa el turno de la hoja.
+        function colorDescansoTrabajador(w) {
+            var t = String((w && w.turno) || (workingHoja && workingHoja.turno) || '');
+            return colorTurno(t);
+        }
+        // Estilo inline para la celda de descanso (editable e impresión).
+        function descCellStyle(w) {
+            return 'background-color:' + colorDescansoTrabajador(w) + ';color:#112a49;font-weight:bold;';
         }
 
         // ----- Firmas desde Datos Generales -----
@@ -391,6 +439,8 @@
                 anos: a.anos, qnas: a.qnas, dias: a.dias,
                 descanso: String(w.descansos || '').toUpperCase(),
                 categoria: String(w.categoria || '').toUpperCase(),
+                categoria_corta: String(w.categoria_corta || ''),
+                turno: String(w.turno || '').toUpperCase(),
                 vac: vac, sustituto: ''
             };
         }
@@ -407,6 +457,93 @@
             return dl('dl-plaza', base.map(function (r) { return String(r.plaza || '').trim(); }))
                 + dl('dl-matricula', base.map(function (r) { return String(r.matricula || '').trim(); }))
                 + dl('dl-nombre', base.map(function (r) { return String(r.nombre || '').trim(); }));
+        }
+
+        // ===== Autocompletado de trabajadores (plaza / matrícula / nombre) =====
+        // Lista desplegable que muestra plaza + matrícula + nombre + categoría corta
+        // para que el usuario confirme que es el trabajador correcto al elegirlo.
+        let acPanel = null, acInput = null, acRows = [], acActive = -1;
+        function acCampo(input) {
+            if (!input) return null;
+            if (input.classList.contains('inp-plaza')) return 'plaza';
+            if (input.classList.contains('inp-matricula')) return 'matricula';
+            if (input.classList.contains('inp-nombre')) return 'nombre';
+            return null;
+        }
+        function acEnsurePanel() {
+            if (acPanel) return acPanel;
+            acPanel = document.createElement('div');
+            acPanel.className = 'ac-panel';
+            acPanel.style.display = 'none';
+            document.body.appendChild(acPanel);
+            // mousedown (no click) para evitar que el blur del input oculte el panel
+            acPanel.addEventListener('mousedown', function (e) { e.preventDefault(); });
+            acPanel.addEventListener('click', function (e) {
+                const row = e.target.closest('.ac-row'); if (!row) return;
+                acSelect(parseInt(row.dataset.i, 10));
+            });
+            return acPanel;
+        }
+        function acPosition(input) {
+            const r = input.getBoundingClientRect();
+            acPanel.style.top = (r.bottom + window.scrollY + 4) + 'px';
+            acPanel.style.left = (r.left + window.scrollX) + 'px';
+        }
+        function acRender(q) {
+            const base = basePersonal();
+            const Q = String(q || '').trim().toUpperCase();
+            let matches = base.filter(function (r) {
+                if (!Q) return true;
+                return String(r.plaza || '').toUpperCase().indexOf(Q) >= 0
+                    || String(r.matricula || '').toUpperCase().indexOf(Q) >= 0
+                    || String(r.nombre || '').toUpperCase().indexOf(Q) >= 0;
+            });
+            matches = matches.slice(0, 15);
+            acRows = matches; acActive = -1;
+            if (!matches.length) {
+                acPanel.innerHTML = '<div class="ac-empty">Sin coincidencias en la base de datos</div>';
+                return;
+            }
+            const head = '<div class="ac-head"><span class="ac-plaza">Plaza</span><span class="ac-mat">Matrícula</span><span class="ac-nom">Nombre</span><span class="ac-corta">Cat. corta</span></div>';
+            const rows = matches.map(function (r, i) {
+                return '<div class="ac-row" data-i="' + i + '">'
+                    + '<span class="ac-plaza">' + esc(r.plaza || '') + '</span>'
+                    + '<span class="ac-mat">' + esc(r.matricula || '') + '</span>'
+                    + '<span class="ac-nom">' + esc(r.nombre || '') + '</span>'
+                    + '<span class="ac-corta">' + esc(r.categoria_corta || '') + '</span>'
+                    + '</div>';
+            }).join('');
+            acPanel.innerHTML = head + rows;
+        }
+        function acShow(input) {
+            const campo = acCampo(input); if (!campo) return;
+            acInput = input;
+            acRender(input.value);
+            acPosition(input);
+            acPanel.style.display = 'block';
+        }
+        function acSelect(i) {
+            if (!acInput || !acRows[i]) return;
+            const r = acRows[i];
+            const campo = acCampo(acInput);
+            acInput.value = (campo === 'plaza') ? (r.plaza || '')
+                         : (campo === 'matricula') ? (r.matricula || '')
+                         : (r.nombre || '');
+            const catIdx = parseInt(acInput.dataset.cat, 10);
+            const wIdx = parseInt(acInput.dataset.w, 10);
+            acHide();
+            buscarVOnChange(catIdx, wIdx, campo);
+        }
+        function acHide() {
+            if (acPanel) acPanel.style.display = 'none';
+            acInput = null; acRows = []; acActive = -1;
+        }
+        function acMove(delta) {
+            if (!acRows.length) return;
+            acActive = (acActive + delta + acRows.length) % acRows.length;
+            const rows = acPanel.querySelectorAll('.ac-row');
+            rows.forEach(function (el, i) { el.classList.toggle('active', i === acActive); });
+            if (rows[acActive]) rows[acActive].scrollIntoView({ block: 'nearest' });
         }
 
         // ----- Persistencia -----
@@ -529,21 +666,21 @@
 
         function renderFila(catIdx, wIdx, w) {
             const vacio = !w;
-            w = w || { plaza:'', tipo_plaza:'', matricula:'', nombre:'', anos:'', qnas:'', dias:'', vac:['-','-','-','-','-','-'], descanso:'', sustituto:'' };
+            w = w || { plaza:'', tipo_plaza:'', matricula:'', nombre:'', anos:'', qnas:'', dias:'', vac:['-','-','-','-','-','-'], descanso:'', sustituto:'', turno:'' };
             const restCols = descansoACols(w.descanso);
             let diasHtml = '';
             for (var c = 0; c < 7; c++) {
-                if (restCols.indexOf(c) >= 0) diasHtml += '<td class="desc-verde">' + DIAS_LETRAS[c] + '</td>';
+                if (restCols.indexOf(c) >= 0) diasHtml += '<td style="' + descCellStyle(w) + '">' + DIAS_LETRAS[c] + '</td>';
                 else diasHtml += '<td>' + (vacio ? '' : '1') + '</td>';
             }
             const vacCells = w.vac.map(function (v) { return '<td>' + esc(v) + '</td>'; }).join('');
 
             return '<tr class="fila-trab" data-cat="' + catIdx + '" data-w="' + wIdx + '">'
                 + '<td class="bold-num">' + (vacio ? '' : (wIdx + 1)) + '</td>'
-                + '<td><input class="cell-inp inp-plaza" list="dl-plaza" data-cat="' + catIdx + '" data-w="' + wIdx + '" value="' + esc(w.plaza) + '" placeholder="plaza" maxlength="12"></td>'
+                + '<td><input class="cell-inp inp-plaza" data-cat="' + catIdx + '" data-w="' + wIdx + '" value="' + esc(w.plaza) + '" placeholder="plaza" maxlength="12" autocomplete="off"></td>'
                 + '<td>' + esc(w.tipo_plaza) + '</td>'
-                + '<td><input class="cell-inp inp-matricula" list="dl-matricula" data-cat="' + catIdx + '" data-w="' + wIdx + '" value="' + esc(w.matricula) + '" placeholder="matrícula" maxlength="12"></td>'
-                + '<td class="text-left"><input class="cell-inp inp-nombre" list="dl-nombre" data-cat="' + catIdx + '" data-w="' + wIdx + '" value="' + esc(w.nombre) + '" placeholder="nombre"></td>'
+                + '<td><input class="cell-inp inp-matricula" data-cat="' + catIdx + '" data-w="' + wIdx + '" value="' + esc(w.matricula) + '" placeholder="matrícula" maxlength="12" autocomplete="off"></td>'
+                + '<td class="text-left"><input class="cell-inp inp-nombre" data-cat="' + catIdx + '" data-w="' + wIdx + '" value="' + esc(w.nombre) + '" placeholder="nombre" autocomplete="off"></td>'
                 + '<td>' + esc(w.anos) + '</td><td>' + esc(w.qnas) + '</td><td>' + esc(w.dias) + '</td>'
                 + vacCells
                 + '<td>' + esc(w.descanso) + '</td>'
@@ -613,7 +750,7 @@
             var datos = [];
             try { datos = JSON.parse(localStorage.getItem('baseDatosPersonal') || '[]'); } catch (e) { datos = []; }
             var trabajadores = datos.filter(function (r) { return String(r.servicio1 || '').toUpperCase() === String(servicio || '').toUpperCase(); });
-            if (!trabajadores.length) { alert('No hay trabajadores en la base de datos para el servicio: ' + servicio); return false; }
+            if (!trabajadores.length) { appAlert('No hay trabajadores en la base de datos para el servicio: ' + servicio); return false; }
             var grupos = {};
             trabajadores.forEach(function (r) {
                 var cat = r.categoria || 'SIN CATEGORÍA';
@@ -622,7 +759,8 @@
                     plaza: r.plaza || '', tipo_plaza: r.tipo_plaza || '', matricula: r.matricula || '',
                     nombre: r.nombre || '', anos: r.antig_anios || '', qnas: r.antig_quincenas || '', dias: r.antig_dias || '',
                     vac: [r.vac_r1 || '', r.vac_m1 || '', r.vac_r2 || '', r.vac_m2 || '', r.vac_r3 || '', r.vac_m3 || ''],
-                    descanso: r.descansos || '', sustituto: ''
+                    descanso: r.descansos || '', sustituto: '', turno: r.turno || '',
+                    categoria_corta: r.categoria_corta || ''
                 });
             });
             var categorias = Object.keys(grupos).map(function (cat) { return { categoria: cat, trabajadores: grupos[cat], _capturing: false }; });
@@ -657,17 +795,19 @@
         }
         function eliminarHoja() {
             if (!workingHoja) return;
-            if (!confirm('¿Eliminar la hoja de "' + workingHoja.servicio + '"?')) return;
-            delete HOJAS[workingHoja.servicio];
-            saveHojas(); clearDraft();
-            workingHoja = null;
-            renderFormato(); renderChips();
+            appConfirm('¿Eliminar la hoja de "' + workingHoja.servicio + '"?', function () {
+                delete HOJAS[workingHoja.servicio];
+                saveHojas(); clearDraft();
+                workingHoja = null;
+                renderFormato(); renderChips();
+            });
         }
         function eliminarHojaDeChip(serv) {
-            if (!confirm('¿Eliminar la hoja de "' + serv + '"?')) return;
-            delete HOJAS[serv]; saveHojas();
-            if (workingHoja && workingHoja.servicio === serv) { workingHoja = null; clearDraft(); renderFormato(); }
-            renderChips();
+            appConfirm('¿Eliminar la hoja de "' + serv + '"?', function () {
+                delete HOJAS[serv]; saveHojas();
+                if (workingHoja && workingHoja.servicio === serv) { workingHoja = null; clearDraft(); renderFormato(); }
+                renderChips();
+            });
         }
         // E3: ordena los trabajadores de una categoría por antigüedad descendente
         // (primero años, luego quincenas, luego días).
@@ -727,7 +867,7 @@
             let trab = getW(catIdx, wIdx);
             const eraNuevo = !trab;
             if (eraNuevo) {
-                trab = { plaza:'', tipo_plaza:'', matricula:'', nombre:'', anos:'', qnas:'', dias:'', vac:['-','-','-','-','-','-'], descanso:'', sustituto:'' };
+                trab = { plaza:'', tipo_plaza:'', matricula:'', nombre:'', anos:'', qnas:'', dias:'', vac:['-','-','-','-','-','-'], descanso:'', sustituto:'', turno:'' };
                 cat.trabajadores.push(trab);
             }
             const sustPrev = trab.sustituto;
@@ -746,7 +886,7 @@
             renderChips();
             if (eraNuevo) {
                 setTimeout(function () {
-                    if (confirm('¿Agregar otro trabajador a esta categoría?')) agregarTrab(catIdx);
+                    appConfirm('¿Agregar otro trabajador a esta categoría?', function () { agregarTrab(catIdx); });
                 }, 50);
             }
         }
@@ -755,6 +895,32 @@
             const trab = getW(catIdx, wIdx);
             if (!trab) return;
             if (campo === 'sustituto') { trab.sustituto = valor; saveDraft(); }
+        }
+
+        // ===== Modal de la app (reemplaza confirm/alert nativos) =====
+        function appModal(msg, buttons) {
+            const m = document.getElementById('app-modal');
+            document.getElementById('app-modal-msg').textContent = msg;
+            const bw = document.getElementById('app-modal-buttons');
+            bw.innerHTML = '';
+            buttons.forEach(function (b) {
+                const btn = document.createElement('button');
+                btn.className = 'btn-modal ' + (b.cls || 'btn-ok');
+                btn.textContent = b.label;
+                btn.onclick = function () { m.classList.remove('show'); if (b.onClick) b.onClick(); };
+                bw.appendChild(btn);
+            });
+            m.classList.add('show');
+            if (window.lucide) { try { lucide.createIcons(); } catch (e) {} }
+        }
+        function appConfirm(msg, onYes) {
+            appModal(msg, [
+                { label: 'No, cancelar', cls: 'btn-no' },
+                { label: 'Sí, continuar', cls: 'btn-yes', onClick: onYes }
+            ]);
+        }
+        function appAlert(msg, onOk) {
+            appModal(msg, [{ label: 'Aceptar', cls: 'btn-ok', onClick: onOk }]);
         }
 
         function showToast(msg, tipo) {
@@ -785,7 +951,7 @@
 
             function filaHtml(w, i) {
                 const restCols = descansoACols(w.descanso);
-                let dias = ''; for (var c=0;c<7;c++) dias += (restCols.indexOf(c)>=0 ? '<td class="desc-verde">'+DIAS_LETRAS[c]+'</td>' : '<td>'+(w.descanso?'1':'')+'</td>');
+                let dias = ''; for (var c=0;c<7;c++) dias += (restCols.indexOf(c)>=0 ? '<td style="'+descCellStyle(w)+'">'+DIAS_LETRAS[c]+'</td>' : '<td>'+(w.descanso?'1':'')+'</td>');
                 let vac = ''; for (var v=0;v<6;v++) vac += '<td>' + esc(w.vac ? w.vac[v] : '') + '</td>';
                 return '<tr><td class="bold-num">'+(i+1)+'</td><td>'+esc(w.plaza)+'</td><td>'+esc(w.tipo_plaza)+'</td><td>'+esc(w.matricula)+'</td>'
                     + '<td class="text-left">'+esc(w.nombre)+'</td><td>'+esc(w.anos)+'</td><td>'+esc(w.qnas)+'</td><td>'+esc(w.dias)+'</td>'
@@ -972,6 +1138,7 @@
             });
 
             const fc = document.getElementById('formatoContent');
+            acEnsurePanel();
             fc.addEventListener('change', function (e) {
                 if (e.target.classList.contains('sel-cat')) setCat(parseInt(e.target.dataset.idx,10), e.target.value);
                 else if (e.target.classList.contains('inp-plaza')) buscarVOnChange(parseInt(e.target.dataset.cat,10), parseInt(e.target.dataset.w,10), 'plaza');
@@ -981,6 +1148,14 @@
             fc.addEventListener('input', function (e) {
                 if (e.target.classList.contains('inp-sustituto')) guardarCampo(parseInt(e.target.dataset.cat,10), parseInt(e.target.dataset.w,10), 'sustituto', e.target.value);
                 else if (e.target.id === 'anioInput') { if (workingHoja) { workingHoja.anio = parseInt(e.target.value,10) || new Date().getFullYear(); saveDraft(); } }
+                // Autocompletado: refrescar el panel mientras se escribe.
+                if (acCampo(e.target) && acInput === e.target) acRender(e.target.value);
+            });
+            fc.addEventListener('focusin', function (e) {
+                if (acCampo(e.target)) acShow(e.target);
+            });
+            fc.addEventListener('focusout', function (e) {
+                if (acCampo(e.target)) setTimeout(acHide, 170);
             });
             fc.addEventListener('click', function (e) {
                 const rm = e.target.closest('.btn-remove-cat');
@@ -989,10 +1164,19 @@
                 if (at) agregarTrab(parseInt(at.dataset.idx,10));
             });
             fc.addEventListener('keydown', function (e) {
-                if (e.key === 'Enter' && (e.target.classList.contains('inp-plaza') || e.target.classList.contains('inp-matricula') || e.target.classList.contains('inp-nombre'))) {
-                    e.target.blur();
+                const campo = acCampo(e.target);
+                if (!campo) return;
+                if (e.key === 'ArrowDown') { e.preventDefault(); if (acPanel.style.display !== 'none') acMove(1); }
+                else if (e.key === 'ArrowUp') { e.preventDefault(); if (acPanel.style.display !== 'none') acMove(-1); }
+                else if (e.key === 'Enter') {
+                    if (acPanel && acPanel.style.display === 'block' && acActive >= 0) { e.preventDefault(); acSelect(acActive); }
+                    else { e.target.blur(); }
                 }
+                else if (e.key === 'Escape') { acHide(); }
             });
+            // Ocultar el panel al hacer scroll o redimensionar (queda desalineado).
+            document.addEventListener('scroll', acHide, true);
+            window.addEventListener('resize', function () { if (acInput) acPosition(acInput); });
         });
     </script>
 </body>

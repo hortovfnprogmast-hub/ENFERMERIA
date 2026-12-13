@@ -55,7 +55,8 @@
         .data-table th { background-color: var(--light-blue); color: var(--primary-blue); font-size: 12px; font-weight: 800; text-transform: uppercase; padding: 12px 10px; text-align: center; border-bottom: 2px solid var(--border-color); }
         .data-table td { padding: 8px 10px; border-bottom: 1px solid var(--border-color); font-size: 14px; color: var(--text-main); text-align: center; }
         .data-table tbody tr:last-child td { border-bottom: none; }
-        .data-table .row-num { font-weight: 800; color: var(--primary-blue); width: 25%; }
+        .data-table .row-num { font-weight: 800; color: var(--primary-blue); width: 60px; }
+        .data-table .tp-bd-cell { font-weight: 700; color: var(--text-main); text-align: left; white-space: nowrap; }
 
         .form-input-table { width: 100%; padding: 8px 10px; background-color: var(--bg-color); border: 1px solid transparent; border-radius: 8px; font-size: 14px; color: var(--text-main); box-sizing: border-box; outline: none; transition: all 0.2s; font-family: inherit; text-align: left; }
         .form-input-table:focus { background-color: white; border-color: var(--primary-blue); box-shadow: 0 0 0 3px rgba(38,63,164,0.1); }
@@ -114,13 +115,14 @@
                             <thead>
                                 <tr>
                                     <th>N°</th>
+                                    <th>TIPO DE PLAZA</th>
                                     <th>DESCRIPCIÓN DEL TIPO DE PLAZA</th>
                                 </tr>
                             </thead>
                             <tbody id="cont-tbody"></tbody>
                         </table>
                     </div>
-                    <p class="help-line">El número (1 a 15) es el tipo de plaza que se captura en la base de datos (columna "tipo de plaza"); aquí describes a qué se refiere cada uno. Captura la descripción de los tipos de plaza que utilices y deja el resto en "Sin asignar". Guarda con el botón flotante.</p>
+                    <p class="help-line">La columna <b>TIPO DE PLAZA</b> muestra los valores tal como aparecen en la base de datos (campo "tipo de plaza"), en orden de aparición; el <b>número</b> (1 a 15) los identifica y aquí describes a qué se refiere cada uno. Captura la descripción de los tipos de plaza que utilices y deja el resto en "Sin asignar". Guarda con el botón flotante.</p>
                 </div>
             </div>
         </main>
@@ -198,13 +200,32 @@
             try { localStorage.setItem(TIPOS_PLAZA_KEY, JSON.stringify(TIPOS_PLAZA)); } catch (e) { console.warn('No se pudo guardar en localStorage', e); }
         }
 
+        // Base de datos del personal: de aquí se toman los valores reales de la
+        // columna "TIPO DE PLAZA" (campo tipo_plaza del CSV).
+        const DB_KEY = 'baseDatosPersonal';
+        let TIPOS_PLAZA_BD = [];   // tipos de plaza únicos de la BD (orden de aparición)
+        function esc(s) {
+            return String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+        }
+        function loadBD() { try { return JSON.parse(localStorage.getItem(DB_KEY)) || []; } catch (e) { return []; } }
+        function tiposPlazaUnicosBD() {
+            const vistas = {}, lista = [];
+            loadBD().forEach(r => {
+                const v = String(r.tipo_plaza || '').trim();
+                if (v && !vistas[v.toUpperCase()]) { vistas[v.toUpperCase()] = true; lista.push(v); }
+            });
+            return lista;
+        }
+
         function buildTable() {
             const tbody = document.getElementById('cont-tbody');
             let html = '';
             for (let i = 0; i < TOTAL; i++) {
                 const val = TIPOS_PLAZA[i] && TIPOS_PLAZA[i].trim() !== '' ? TIPOS_PLAZA[i] : SIN_ASIGNAR;
+                const tpBD = TIPOS_PLAZA_BD[i] || '';
                 html += '<tr>'
                     + '<td class="row-num">' + (i + 1) + '</td>'
+                    + '<td class="tp-bd-cell">' + esc(tpBD) + '</td>'
                     + '<td><input type="text" class="form-input-table tp-input" data-idx="' + i + '" value="' + val.replace(/"/g, '&quot;') + '" ' + (isEditing ? '' : 'disabled') + '></td>'
                     + '</tr>';
             }
@@ -238,18 +259,29 @@
 
             // Cargar listado local y construir la tabla 1-15
             loadTiposPlaza();
+            TIPOS_PLAZA_BD = tiposPlazaUnicosBD();
             buildTable();
 
-            // Respaldo en Firebase: si existe, manda sobre lo local
-            db.collection('configuracion').doc('tiposPlaza').get().then(doc => {
-                if (doc.exists && doc.data() && doc.data().tiposPlaza) {
-                    const arr = doc.data().tiposPlaza || [];
+            // Respaldo en Firebase: tipos de plaza (descripciones) + base de datos del
+            // personal (de donde se toman los valores reales de "TIPO DE PLAZA").
+            Promise.all([
+                db.collection('configuracion').doc('tiposPlaza').get(),
+                db.collection('configuracion').doc('baseDatosPersonal').get()
+            ]).then(([dTpl, dBD]) => {
+                if (dBD.exists && dBD.data() && Array.isArray(dBD.data().personal)) {
+                    if (!loadBD().length) {
+                        try { localStorage.setItem(DB_KEY, JSON.stringify(dBD.data().personal)); } catch (e) {}
+                    }
+                }
+                if (dTpl.exists && dTpl.data() && dTpl.data().tiposPlaza) {
+                    const arr = dTpl.data().tiposPlaza || [];
                     TIPOS_PLAZA = new Array(TOTAL).fill('').map((v, i) => arr[i] != null && String(arr[i]).trim() !== '' ? String(arr[i]) : '');
                     saveTiposPlaza();
-                    buildTable();
                 }
+                TIPOS_PLAZA_BD = tiposPlazaUnicosBD();
+                buildTable();
             }).catch(error => {
-                console.error('Error al cargar tipos de plaza de Firebase: ', error);
+                console.error('Error al cargar tipos de plaza/base de datos de Firebase: ', error);
             });
 
             // Editar / Guardar

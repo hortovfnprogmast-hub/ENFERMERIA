@@ -235,12 +235,31 @@
             return lista;
         }
 
+        // Categoría corta tomada de la base de datos (columna categoria_corta del CSV):
+        // primera aparición no vacía para esa categoría. Sirve como valor inicial
+        // cuando el usuario aún no ha guardado un mapeo en esta página, para que no
+        // tenga que volver a escribir las abreviaturas que ya venían en el CSV.
+        function cortaDesdeBD(cat) {
+            const c = String(cat || '').trim();
+            if (!c) return '';
+            const bd = loadDB();
+            for (let i = 0; i < bd.length; i++) {
+                if (String(bd[i].categoria || '').trim() === c) {
+                    const cc = String(bd[i].categoria_corta || '').trim();
+                    if (cc) return cc;
+                }
+            }
+            return '';
+        }
+
         // Construir la tabla (conserva lo escrito si ya había valores)
         function buildTable(cats, valores) {
             CATEGORIAS = cats;
             const tbody = document.getElementById('cat-tbody');
             tbody.innerHTML = cats.map((c, i) => {
-                const val = valores && valores[c] != null ? valores[c] : '';
+                // Valor inicial: el mapeo guardado; si no, la categoría corta que
+                // trae la base de datos (columna categoria_corta del CSV).
+                const val = (valores && valores[c] != null && String(valores[c]).trim() !== '') ? valores[c] : cortaDesdeBD(c);
                 return '<tr>'
                     + '<td class="row-num">' + (i + 1) + '</td>'
                     + '<td class="cat-cell">' + esc(c) + '</td>'
@@ -286,15 +305,25 @@
             loadCortas();
             buildTable(categoriasUnicas(), CORTAS);
 
-            // Respaldo en Firebase: si existe, manda sobre lo local
-            db.collection('configuracion').doc('categorias').get().then(doc => {
-                if (doc.exists && doc.data() && doc.data().mapa) {
-                    CORTAS = doc.data().mapa || {};
-                    saveCortas();
-                    buildTable(CATEGORIAS, CORTAS);
+            // Respaldo en Firebase: categorías (mapeo) + base de datos del personal.
+            // La BD se respalda en la nube desde base_de_datos.html; si esta máquina
+            // no la tiene en localStorage, se baja para que las categorías aparezcan.
+            Promise.all([
+                db.collection('configuracion').doc('categorias').get(),
+                db.collection('configuracion').doc('baseDatosPersonal').get()
+            ]).then(([dCat, dBD]) => {
+                if (dBD.exists && dBD.data() && Array.isArray(dBD.data().personal)) {
+                    if (!loadDB().length) {
+                        try { localStorage.setItem(DB_KEY, JSON.stringify(dBD.data().personal)); } catch (e) {}
+                    }
                 }
+                if (dCat.exists && dCat.data() && dCat.data().mapa) {
+                    CORTAS = dCat.data().mapa || {};
+                    saveCortas();
+                }
+                buildTable(categoriasUnicas(), CORTAS);
             }).catch(error => {
-                console.error('Error al cargar categorías de Firebase: ', error);
+                console.error('Error al cargar categorías/base de datos de Firebase: ', error);
             });
 
             // Actualizar la lista desde la Base de Datos sin perder lo escrito

@@ -51,14 +51,14 @@
 
         /* TOOLBAR: buscador y botones en la MISMA LÍNEA horizontal */
         .toolbar { background: white; border-radius: 16px; padding: 14px 16px; box-shadow: 0 4px 10px rgba(0,0,0,0.04); border: 1px solid var(--border-color); margin-bottom: 16px; display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
-        .search-wrap { position: relative; flex: 1 1 220px; min-width: 200px; }
+        .search-wrap { position: relative; flex: 1 1 100px; min-width: 100px; }
         /* Icono de la lupa a la misma altura que la barra: se apunta a i Y svg
            porque lucide reemplaza el <i> por <svg> y el selector de solo i perdía
            la posición absoluta (el ícono quedaba arriba de la barra). */
         .search-wrap i, .search-wrap svg { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--text-muted); width: 15px; height: 15px; pointer-events: none; }
         .search-input { width: 100%; height: 38px; box-sizing: border-box; padding: 0 12px 0 32px; background-color: var(--bg-color); border: 1px solid transparent; border-radius: 9px; font-size: 13px; color: var(--text-main); outline: none; transition: all 0.2s; font-family: inherit; }
         .search-input:focus { background-color: white; border-color: var(--primary-blue); box-shadow: 0 0 0 3px rgba(38,63,164,0.1); }
-        .filtros-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-left: auto; }
+        .filtros-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; flex: 0 0 auto; }
         /* Pie al final de la tabla: importar/plantilla/exportar/limpiar + descarga masiva. */
         .toolbar-foot { background: white; border-radius: 16px; padding: 14px 16px; box-shadow: 0 4px 10px rgba(0,0,0,0.04); border: 1px solid var(--border-color); margin-top: 16px; }
         .toolbar-foot-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
@@ -70,13 +70,22 @@
         .btn-group { display: flex; flex-wrap: wrap; gap: 8px; }
 
         /* Filtros con ícono alusivo, envueltos como botones. */
-        .select-icon { display: inline-flex; align-items: center; gap: 6px; height: 38px; box-sizing: border-box; padding: 0 9px 0 12px; border-radius: 10px; font-weight: 700; font-size: 12px; font-family: inherit; cursor: pointer; border: 1px solid transparent; transition: 0.2s; white-space: nowrap; flex: 0 0 auto; }
+        .select-icon { display: inline-flex; align-items: center; gap: 6px; height: 38px; box-sizing: border-box; padding: 0 9px 0 12px; border-radius: 10px; font-weight: 700; font-size: 12px; font-family: inherit; cursor: pointer; border: 1px solid transparent; transition: 0.2s; white-space: nowrap; flex: 0 0 auto; position: relative; }
         .select-icon > i, .select-icon > svg { width: 15px; height: 15px; flex: none; }
-        .select-icon > svg:last-of-type { width: 13px; height: 13px; opacity: 0.65; }
-        .select-icon select { flex: 1 1 auto; min-width: 0; height: 36px; box-sizing: border-box; border: none; background: transparent; color: inherit; font-family: inherit; font-weight: 700; font-size: 12px; padding: 0; outline: none; cursor: pointer; appearance: none; -webkit-appearance: none; text-overflow: ellipsis; text-align: center; }
-        .select-icon select:disabled { opacity: 0.55; cursor: not-allowed; }
-        .select-icon:has(select:disabled) { opacity: 0.7; }
-        .select-icon select option { font-weight: 600; color: var(--text-main); background: #fff; }
+        .select-icon > svg:last-of-type { width: 13px; height: 13px; opacity: 0.65; transition: transform 0.18s; }
+        .select-icon.abierta > svg:last-of-type { transform: rotate(180deg); }
+        .si-label { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: center; }
+        /* El <select> queda oculto: es la fuente de datos y el canal de eventos de la app. */
+        .si-source { display: none; }
+        .select-icon:focus { outline: none; }
+        .select-icon:focus-visible { box-shadow: 0 0 0 3px rgba(38,63,164,0.18); }
+        .select-icon.si-off { opacity: 0.55; cursor: not-allowed; }
+        /* Lista desplegable: casilla más grande con contorno gris. */
+        .si-popup { position: absolute; top: calc(100% + 6px); left: 0; z-index: 60; min-width: 170px; max-width: 340px; max-height: 300px; overflow-y: auto; background: #fff; border: 1px solid #cbd5e1; border-radius: 10px; box-shadow: 0 10px 24px rgba(15,23,42,0.14); padding: 5px; display: none; }
+        .select-icon.abierta .si-popup { display: block; }
+        .si-item { padding: 8px 12px; font-size: 12.5px; font-weight: 600; color: var(--text-main); border-radius: 7px; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .si-item:hover, .si-item.si-act { background: var(--light-blue); }
+        .si-item.sel { color: var(--primary-blue); font-weight: 800; }
         /* Variante outline: como el botón Plantilla. */
         .select-icon.si-outline { background: white; color: var(--text-main); border-color: var(--border-color); }
         .select-icon.si-outline:hover { background: var(--bg-color); }
@@ -262,38 +271,41 @@
                         <i data-lucide="search"></i>
                         <input type="text" id="searchInput" class="search-input" placeholder="Buscar por cualquier encabezado: nombre, matrícula, categoría, CURP, servicio...">
                     </div>
-                    <!-- Filtros a la altura de la búsqueda, empezando con Borrar filtros -->
+                    <!-- Filtros y acciones a la altura de la búsqueda, empezando con
+                         Borrar filtros; Editar/Agregar/Eliminar van después de
+                         Descansos, hasta la derecha de la aplicación. -->
                     <div class="filtros-row">
                         <button class="btn btn-primary btn-acc-tb" id="btnBorrarFiltros"><i data-lucide="filter-x"></i> Borrar filtros</button>
                         <div class="select-icon si-outline btn-acc-tb" title="Filtrar por turno">
                             <i data-lucide="clock"></i>
-                            <select id="filtroTurno">
+                            <span class="si-label">Turnos</span>
+                            <i data-lucide="chevron-down"></i>
+                            <select id="filtroTurno" class="si-source" aria-hidden="true" tabindex="-1">
                                 <option value="todos">Turnos</option>
                             </select>
-                            <i data-lucide="chevron-down"></i>
+                            <div class="si-popup" role="listbox"></div>
                         </div>
                         <div class="select-icon si-primary btn-acc-tb" title="Filtrar por categoría">
                             <i data-lucide="tags"></i>
-                            <select id="filtroCatCorta">
+                            <span class="si-label">Categorías</span>
+                            <i data-lucide="chevron-down"></i>
+                            <select id="filtroCatCorta" class="si-source" aria-hidden="true" tabindex="-1">
                                 <option value="todas">Categorías</option>
                             </select>
-                            <i data-lucide="chevron-down"></i>
+                            <div class="si-popup" role="listbox"></div>
                         </div>
                         <div class="select-icon si-outline btn-acc-tb" title="Filtrar por descanso">
                             <i data-lucide="coffee"></i>
-                            <select id="filtroDescanso">
+                            <span class="si-label">Descansos</span>
+                            <i data-lucide="chevron-down"></i>
+                            <select id="filtroDescanso" class="si-source" aria-hidden="true" tabindex="-1">
                                 <option value="todos">Descansos</option>
                             </select>
-                            <i data-lucide="chevron-down"></i>
+                            <div class="si-popup" role="listbox"></div>
                         </div>
-                    </div>
-                    <!-- Acciones debajo de la búsqueda: Editar / Agregar / Eliminar (derecha) -->
-                    <div class="btn-group" style="width:100%; margin-top:4px; gap:6px;">
-                        <div style="display:flex; flex-wrap:wrap; gap:6px; align-items:center; width:100%;">
-                            <button class="btn btn-outline btn-acc-tb" id="btnEditar" style="margin-left:auto;"><i data-lucide="pencil"></i> Editar</button>
-                            <button class="btn btn-outline btn-acc-tb" id="btnAddTrab"><i data-lucide="user-plus"></i> Agregar</button>
-                            <button class="btn btn-outline btn-acc-tb" id="btnDelTrab"><i data-lucide="user-minus"></i> Eliminar</button>
-                        </div>
+                        <button class="btn btn-primary btn-acc-tb" id="btnEditar"><i data-lucide="pencil"></i> Editar</button>
+                        <button class="btn btn-outline btn-acc-tb" id="btnAddTrab"><i data-lucide="user-plus"></i> Agregar</button>
+                        <button class="btn btn-primary btn-acc-tb" id="btnDelTrab"><i data-lucide="user-minus"></i> Eliminar</button>
                     </div>
                     <input type="file" id="csvFile" accept=".csv,text/csv" style="display:none;">
                 </div>
@@ -628,6 +640,96 @@
                 lista.map(v => '<option value="' + esc(v) + '">' + esc(_DIA_LABEL[v] || v) + '</option>').join('');
             const coincide = lista.filter(v => String(v).toUpperCase() === String(actual).toUpperCase());
             sel.value = (actual === 'todos' || coincide.length) ? (coincide[0] || 'todos') : 'todos';
+        }
+
+        // ---- Listas desplegables propias para los filtros con ícono ----
+        // El <select> queda oculto y sigue siendo la fuente de datos y el canal
+        // de eventos de la app (value, change, disabled). Así la casilla
+        // completa (ícono, palabra y flechita) abre la lista, que se ve como
+        // una casilla más grande con contorno gris.
+        function initSelectIconos() {
+            const wraps = Array.from(document.querySelectorAll('.select-icon'));
+            function cerrar(w) { w.classList.remove('abierta'); w.setAttribute('aria-expanded', 'false'); }
+            function abrir(w) {
+                if (w.classList.contains('si-off')) return;
+                wraps.forEach(o => { if (o !== w) cerrar(o); });
+                w.classList.add('abierta');
+                w.setAttribute('aria-expanded', 'true');
+            }
+            function elegir(w, sel, val) {
+                cerrar(w);
+                if (sel.value !== val) {
+                    sel.value = val;
+                    sel.dispatchEvent(new Event('input', { bubbles: true }));
+                    sel.dispatchEvent(new Event('change', { bubbles: true }));
+                }
+                // Refresco inmediato de la casilla (la etiqueta no depende de
+                // que render reconstruya las opciones del select).
+                refrescar(w);
+            }
+            function marcar(items, i) {
+                items.forEach((it, k) => it.classList.toggle('si-act', k === i));
+                if (items[i]) items[i].scrollIntoView({ block: 'nearest' });
+            }
+            function refrescar(w) {
+                const sel = w.querySelector('select');
+                const popup = w.querySelector('.si-popup');
+                const label = w.querySelector('.si-label');
+                const opt = sel.selectedOptions[0] || sel.options[0];
+                label.textContent = opt ? opt.textContent : '';
+                popup.innerHTML = '';
+                Array.from(sel.options).forEach(o => {
+                    const item = document.createElement('div');
+                    item.className = 'si-item' + (o.selected ? ' sel' : '');
+                    item.setAttribute('role', 'option');
+                    item.setAttribute('data-v', o.value);
+                    item.textContent = o.textContent;
+                    item.addEventListener('click', ev => {
+                        ev.stopPropagation();
+                        elegir(w, sel, o.value);
+                    });
+                    popup.appendChild(item);
+                });
+                w.classList.toggle('si-off', !!sel.disabled);
+            }
+            wraps.forEach(w => {
+                const sel = w.querySelector('select');
+                w.setAttribute('tabindex', '0');
+                w.setAttribute('role', 'button');
+                w.setAttribute('aria-haspopup', 'listbox');
+                w.setAttribute('aria-expanded', 'false');
+                // Clic en cualquier parte de la casilla (ícono, palabra o
+                // flechita) abre o cierra la lista.
+                w.addEventListener('click', () => { if (w.classList.contains('abierta')) cerrar(w); else abrir(w); });
+                w.addEventListener('keydown', ev => {
+                    if (w.classList.contains('si-off')) return;
+                    const items = Array.from(w.querySelectorAll('.si-popup .si-item'));
+                    const abierto = w.classList.contains('abierta');
+                    const selIdx = items.findIndex(it => it.classList.contains('sel'));
+                    if (ev.key === 'Escape') { if (abierto) { ev.preventDefault(); cerrar(w); } return; }
+                    if (ev.key === 'ArrowDown' || ev.key === 'ArrowUp') {
+                        ev.preventDefault();
+                        if (!abierto) { abrir(w); marcar(items, Math.max(selIdx, 0)); return; }
+                        const act = items.findIndex(it => it.classList.contains('si-act'));
+                        marcar(items, Math.min(items.length - 1, Math.max(0, act + (ev.key === 'ArrowDown' ? 1 : -1))));
+                        return;
+                    }
+                    if (ev.key === 'Enter' || ev.key === ' ') {
+                        ev.preventDefault();
+                        if (!abierto) { abrir(w); marcar(items, Math.max(selIdx, 0)); return; }
+                        const act = items.findIndex(it => it.classList.contains('si-act'));
+                        if (act >= 0) elegir(w, sel, items[act].getAttribute('data-v'));
+                    }
+                });
+                // Si se repueblan las opciones (render) o se bloquea el filtro
+                // (edición), la casilla y la lista se reconstruyen solas.
+                new MutationObserver(() => refrescar(w)).observe(sel, { childList: true, attributes: true, attributeFilter: ['disabled'] });
+                refrescar(w);
+            });
+            // Clic fuera de una casilla abierta la cierra.
+            document.addEventListener('click', ev => {
+                wraps.forEach(w => { if (w.classList.contains('abierta') && !w.contains(ev.target)) cerrar(w); });
+            });
         }
 
         // ---- Catálogos para los dropdowns de edición ----
@@ -968,6 +1070,7 @@
 
         // ---- Render de la tabla ----
         function render() {
+            cargarTurnos();
             cargarCatCortas();
             cargarDescansos();
             const q = (document.getElementById('searchInput').value || '').trim().toLowerCase();
@@ -1118,9 +1221,24 @@
                 el.style.minWidth = prev;
                 return w;
             };
-            // Grupo de acciones (Borrar filtros, Editar, Agregar, Eliminar): mismo ancho.
+            // Grupo de la fila de búsqueda (Borrar filtros, Turnos, Categorías,
+            // Descansos, Editar, Agregar, Eliminar): mismo ancho, limitado para
+            // que la búsqueda y los 7 controles quepan en un solo renglón.
             const accion = Array.from(document.querySelectorAll('.btn-acc-tb'));
-            if (accion.length) { const w = Math.max.apply(null, accion.map(medir)); if (w > 0) accion.forEach(b => b.style.minWidth = w + 'px'); }
+            if (accion.length) {
+                let w = Math.max.apply(null, accion.map(medir));
+                const tb = document.getElementById('toolbar');
+                const search = tb ? tb.querySelector('.search-wrap') : null;
+                if (tb && search && accion.length > 1) {
+                    const cs = getComputedStyle(tb);
+                    const interior = tb.clientWidth - parseFloat(cs.paddingLeft || '0') - parseFloat(cs.paddingRight || '0');
+                    const searchMin = parseFloat(getComputedStyle(search).minWidth) || 100;
+                    const gaps = (accion.length - 1) * 6 + 12; // gaps entre controles + gap tras la búsqueda
+                    const cap = Math.floor((interior - searchMin - 4 - gaps) / accion.length);
+                    if (cap > 0 && cap < w) w = Math.max(cap, 112);
+                }
+                if (w > 0) accion.forEach(b => b.style.minWidth = w + 'px');
+            }
             // Grupo del pie (Importar, Plantilla, Exportar, Limpiar): mismo ancho que Importar CSV.
             const foot = Array.from(document.querySelectorAll('.toolbar-foot .btn-foot'));
             if (foot.length) { const w = Math.max.apply(null, foot.map(medir)); if (w > 0) foot.forEach(b => b.style.minWidth = w + 'px'); }
@@ -1145,6 +1263,7 @@
             loadCatalogos();
             loadLocal();
             render();
+            initSelectIconos();
             lucide.createIcons();
             uniformizarBotonesToolbar();
 

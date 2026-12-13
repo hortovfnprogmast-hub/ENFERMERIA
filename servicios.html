@@ -56,9 +56,9 @@
         .form-input, .form-select { width: 100%; padding: 10px 12px; background-color: var(--bg-color); border: 1px solid transparent; border-radius: 10px; font-size: 14px; color: var(--text-main); box-sizing: border-box; outline: none; transition: all 0.2s; font-family: inherit; }
         .form-input:focus, .form-select:focus { background-color: white; border-color: var(--primary-blue); box-shadow: 0 0 0 3px rgba(38,63,164,0.1); }
 
-        .turno-select { min-width: 140px; padding: 10px 12px; height: 42px; background-color: var(--bg-color); border: 1px solid var(--border-color); border-radius: 10px; font-size: 13px; font-weight: 700; color: var(--primary-blue); font-family: inherit; outline: none; cursor: pointer; box-sizing: border-box; transition: all 0.2s; }
-        .turno-select:focus { background-color: white; border-color: var(--primary-blue); box-shadow: 0 0 0 3px rgba(38,63,164,0.1); }
-        #btnCrearHoja { height: 42px; }
+        .turno-select { min-width: 0; height: 38px; box-sizing: border-box; padding: 0 26px 0 12px; background: white; border: 1px solid var(--border-color); border-radius: 10px; font-size: 12px; font-weight: 700; color: var(--primary-blue); font-family: inherit; outline: none; cursor: pointer; transition: all 0.2s; }
+        .turno-select:hover { background: var(--bg-color); }
+        .turno-select:focus { background: white; border-color: var(--primary-blue); box-shadow: 0 0 0 3px rgba(38,63,164,0.1); }
 
         /* Combobox de servicio (input + flecha + panel desplegable) */
         .servicio-combo { position: relative; }
@@ -74,13 +74,13 @@
         .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: flex-end; }
         .row > .form-group { flex: 1; min-width: 200px; }
 
-        .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 10px 14px; border-radius: 10px; font-weight: 700; font-size: 13px; cursor: pointer; border: 1px solid transparent; font-family: inherit; transition: 0.2s; white-space: nowrap; }
+        /* Botones como en la base de datos: mismo alto, texto y colores (azul/uno, blanco/uno). */
+        .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 38px; box-sizing: border-box; padding: 0 12px; border-radius: 10px; font-weight: 700; font-size: 12px; cursor: pointer; border: 1px solid transparent; font-family: inherit; transition: 0.2s; white-space: nowrap; min-width: 0; }
+        .btn i, .btn svg { width: 15px; height: 15px; }
         .btn-primary { background: var(--primary-blue); color: white; }
+        .btn-primary:hover { background: #1a2a6e; }
         .btn-outline { background: white; color: var(--primary-blue); border-color: var(--border-color); }
-        .btn-success { background: var(--success); color: white; }
-        .btn-danger { background: var(--danger); color: white; }
-        .btn-warning { background: var(--warning); color: #3a2a06; }
-        .btn-sm { padding: 6px 10px; font-size: 12px; }
+        .btn-outline:hover { background: var(--bg-color); }
 
         .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
         .chip { display: inline-flex; align-items: center; gap: 8px; padding: 8px 12px; background: var(--bg-color); border: 1px solid var(--border-color); border-radius: 999px; font-size: 13px; font-weight: 600; color: var(--text-main); cursor: pointer; transition: 0.2s; }
@@ -135,7 +135,10 @@
         .cell-inp.inp-nombre { text-align: left; padding-left: 4px; }
         .cell-inp.inp-nombre::placeholder { color: #aaa; font-style: italic; }
         .cell-sel { width: 100%; border: none; background: transparent; text-align: center; font-size: 9px; font-family: inherit; color: #111; padding: 0; outline: none; cursor: pointer; }
-        .cat-select-bar { width: auto; min-width: 220px; border: 1px solid #94a3b8; background: #fff; font-size: 11px; font-weight: 600; color: var(--primary-blue); padding: 3px 8px; border-radius: 6px; }
+        .cat-select-bar { width: 143px; border: 1px solid #94a3b8; background: #fff; font-size: 11px; font-weight: 600; color: var(--primary-blue); padding: 3px 8px; border-radius: 6px; }
+        /* Fila de trabajador seleccionada (para Eliminar trabajador) */
+        tr.fila-trab.sel-row td { background: var(--light-blue) !important; }
+        tr.fila-trab.sel-row td:first-child { box-shadow: inset 3px 0 0 var(--primary-blue); }
         .cat-head-bar { display: flex; align-items: center; gap: 10px; margin-bottom: 4px; flex-wrap: wrap; }
         .firmas { display: flex; justify-content: space-around; margin-top: 18px; margin-bottom: 10px; text-align: center; font-size: 9.5px; line-height: 1.35; }
         .firma-bloque .nombre { font-weight: bold; text-decoration: underline; text-transform: uppercase; }
@@ -211,8 +214,8 @@
                                 <div class="combo-panel" id="comboPanel" role="listbox"></div>
                             </div>
                         </div>
-                        <button class="btn btn-primary" id="btnCrearHoja"><i data-lucide="plus"></i> Crear hoja</button>
-                        <select class="turno-select" id="turnoHoja" title="Turno de la hoja (cambia el color del formato)">
+                        <button class="btn btn-primary btn-acc-sv" id="btnCrearHoja"><i data-lucide="plus"></i> Crear hoja</button>
+                        <select class="turno-select btn-acc-sv" id="turnoHoja" title="Turno de la hoja (cambia el color del formato)">
                             <option value="MATUTINO">T. Matutino</option>
                             <option value="VESPERTINO">T. Vespertino</option>
                             <option value="NOCTURNO">T. Nocturno</option>
@@ -227,12 +230,12 @@
                     <div class="toolbar">
                         <strong style="color:var(--primary-blue); font-size:14px;">Plantilla: <span id="hojaActual"></span></strong>
                         <span style="flex:1;"></span>
-                        <button class="btn btn-outline btn-sm" id="btnAgregarCat"><i data-lucide="plus-circle"></i> Agregar categoría</button>
-                        <button class="btn btn-danger btn-sm" id="btnEliminarHoja"><i data-lucide="trash-2"></i> Eliminar hoja</button>
-                        <button class="btn btn-success btn-sm" id="btnGuardar"><i data-lucide="save"></i> Guardar</button>
-                        <button class="btn btn-warning btn-sm" id="btnDescargar"><i data-lucide="download"></i> Descargar</button>
+                        <button class="btn btn-outline btn-acc-tb" id="btnAgregarCat"><i data-lucide="plus-circle"></i> Agregar categoría</button>
+                        <button class="btn btn-primary btn-acc-tb" id="btnEliminarHoja"><i data-lucide="trash-2"></i> Eliminar hoja</button>
+                        <button class="btn btn-primary btn-acc-tb" id="btnGuardar"><i data-lucide="save"></i> Guardar</button>
+                        <button class="btn btn-outline btn-acc-tb" id="btnDescargar"><i data-lucide="download"></i> Descargar</button>
                     </div>
-                    <p class="help-line" id="ayudaCategorias" style="margin-top:0; margin-bottom:10px;">Pulsa "Agregar categoría" para crear una tabla (máximo 5). En cada fila captura la <b>plaza</b>, la <b>matrícula</b> o el <b>nombre</b> (elige de la lista desplegable) y pulsa Tab: la antigüedad, las vacaciones, el descanso y los días de la semana se llenan solos desde la base de datos.</p>
+                    <p class="help-line" id="ayudaCategorias" style="margin-top:0; margin-bottom:10px;">Pulsa "Agregar categoría" para crear una tabla (máximo 5). En cada fila captura la <b>plaza</b>, la <b>matrícula</b> o el <b>nombre</b> (elige de la lista desplegable) y pulsa Tab: la antigüedad, las vacaciones, el descanso y los días de la semana se llenan solos desde la base de datos. Para quitar a alguien, haz clic en su fila (se resalta en azul) y pulsa "Eliminar trabajador".</p>
 
                     <div class="formato-scroll">
                         <div class="plantilla-page">
@@ -280,6 +283,7 @@
         const DRAFT_KEY = 'serviciosDraft';
         let HOJAS = {};
         let workingHoja = null;
+        let selTrab = null; // fila seleccionada para "Eliminar trabajador" ({ cat, w })
         const MAX_CATS = 5;
         const DIAS_LETRAS = ['D','L','M','M','J','V','S']; // Domingo..Sábado (columnas 16-22)
 
@@ -581,6 +585,7 @@
         function renderFormato() {
             const editor = document.getElementById('editorHoja');
             const sinHoja = document.getElementById('sinHoja');
+            selTrab = null; // las filas se reconstruyen: se pierde la selección
             if (!workingHoja) {
                 editor.style.display = 'none'; sinHoja.style.display = 'block';
                 return;
@@ -637,6 +642,7 @@
             document.getElementById('formatoContent').style.setProperty('--turno-bg', colorTurno(workingHoja.turno));
             actualizarResumen();
             lucide.createIcons();
+            uniformizarBotonesServicios();
         }
 
         function renderCatTable(idx) {
@@ -652,8 +658,9 @@
 
             return '<div class="cat-head-bar">'
                 + '<select class="cat-select-bar sel-cat" data-idx="' + idx + '">' + opts + '</select>'
-                + '<button class="btn btn-danger btn-sm btn-remove-cat" data-idx="' + idx + '"><i data-lucide="x"></i> Quitar categoría</button>'
-                + '<button class="btn btn-primary btn-sm btn-add-trab" data-idx="' + idx + '"><i data-lucide="user-plus"></i> Agregar trabajador</button>'
+                + '<button class="btn btn-primary btn-acc-cat btn-remove-cat" data-idx="' + idx + '"><i data-lucide="x"></i> Quitar categoría</button>'
+                + '<button class="btn btn-outline btn-acc-cat btn-add-trab" data-idx="' + idx + '"><i data-lucide="user-plus"></i> Agregar trabajador</button>'
+                + '<button class="btn btn-primary btn-acc-cat btn-del-trab" data-idx="' + idx + '"><i data-lucide="user-minus"></i> Eliminar trabajador</button>'
                 + '<span class="cat-count" style="font-size:11px; color:var(--text-muted);">' + cat.trabajadores.length + ' trabajador(es)</span>'
                 + '</div>'
                 + '<table class="plantilla" data-cat="' + idx + '">'
@@ -719,6 +726,7 @@
         function refrescarCat(idx) {
             const tabla = document.querySelector('table.plantilla[data-cat="' + idx + '"]');
             if (!tabla) return;
+            selTrab = null; // las filas se reconstruyen: se pierde la selección
             const cat = workingHoja.categorias[idx];
             let filas = cat.trabajadores.map(function (w, i) { return renderFila(idx, i, w); }).join('');
             if (cat._capturing !== false) filas += renderFila(idx, cat.trabajadores.length, null);
@@ -843,6 +851,60 @@
             workingHoja.categorias.splice(idx, 1);
             saveDraft();
             renderFormato();
+        }
+
+        // ===== Eliminar trabajador: clic en la fila, botón y confirmación =====
+        function marcarFilaSel() {
+            const previas = document.querySelectorAll('tr.fila-trab.sel-row');
+            Array.prototype.slice.call(previas).forEach(function (r) { r.classList.remove('sel-row'); });
+            if (selTrab != null) {
+                const tr = document.querySelector('tr.fila-trab[data-cat="' + selTrab.cat + '"][data-w="' + selTrab.w + '"]');
+                if (tr) tr.classList.add('sel-row');
+            }
+        }
+        function toggleSelTrab(catIdx, wIdx) {
+            if (!workingHoja || !workingHoja.categorias[catIdx]) return;
+            if (wIdx >= workingHoja.categorias[catIdx].trabajadores.length) return; // fila vacía de captura
+            if (selTrab && selTrab.cat === catIdx && selTrab.w === wIdx) selTrab = null;
+            else selTrab = { cat: catIdx, w: wIdx };
+            marcarFilaSel();
+        }
+        function eliminarTrab(idx) {
+            if (!workingHoja || !workingHoja.categorias[idx]) return;
+            if (selTrab == null || selTrab.cat !== idx) {
+                appAlert('Haz clic en la fila del trabajador que deseas eliminar (se resalta en azul) y vuelve a pulsar "Eliminar trabajador".');
+                return;
+            }
+            const cat = workingHoja.categorias[idx];
+            const w = cat.trabajadores[selTrab.w];
+            if (!w) { selTrab = null; marcarFilaSel(); return; }
+            const quien = w.nombre || w.matricula || w.plaza || ('el trabajador #' + (selTrab.w + 1));
+            appConfirm('¿Eliminar a ' + quien + ' de la categoría ' + (cat.categoria || 'sin nombre') + '?', function () {
+                cat.trabajadores.splice(selTrab.w, 1);
+                selTrab = null;
+                saveDraft();
+                renderFormato();
+                showToast('Trabajador eliminado');
+            });
+        }
+
+        // ===== Ancho uniforme de botones (como en la base de datos) =====
+        function uniformizarBotonesServicios() {
+            const medir = function (el) { const prev = el.style.minWidth; el.style.minWidth = '0'; const w = el.offsetWidth; el.style.minWidth = prev; return w; };
+            // Crear hoja y selector de turnos: mismo ancho entre sí.
+            const par = ['btnCrearHoja', 'turnoHoja'].map(function (id) { return document.getElementById(id); }).filter(Boolean);
+            if (par.length === 2) {
+                const w = Math.max(medir(par[0]), medir(par[1]));
+                par.forEach(function (el) { el.style.minWidth = w + 'px'; });
+            }
+            // Barra del editor y barra por categoría: mismo ancho dentro de cada grupo.
+            ['.btn-acc-tb', '.btn-acc-cat'].forEach(function (sel) {
+                const g = Array.prototype.slice.call(document.querySelectorAll(sel));
+                if (!g.length) return;
+                let w = 0;
+                g.forEach(function (b) { w = Math.max(w, medir(b)); });
+                g.forEach(function (b) { b.style.minWidth = w + 'px'; });
+            });
         }
         function setCat(idx, val) {
             workingHoja.categorias[idx].categoria = String(val || '').trim().toUpperCase();
@@ -1065,6 +1127,7 @@
 
             renderChips();
             renderFormato();
+            if (document.fonts && document.fonts.ready) document.fonts.ready.then(uniformizarBotonesServicios);
 
             // Auto-plantilla: si viene desde la Base de Datos con ?autoServicio=...&autoTurno=...
             (function () {
@@ -1162,6 +1225,13 @@
                 if (rm) quitarCat(parseInt(rm.dataset.idx,10));
                 const at = e.target.closest('.btn-add-trab');
                 if (at) agregarTrab(parseInt(at.dataset.idx,10));
+                const dt = e.target.closest('.btn-del-trab');
+                if (dt) { eliminarTrab(parseInt(dt.dataset.idx,10)); return; }
+                // Selección de fila para "Eliminar trabajador": clic fuera de los
+                // campos de captura y del panel de autocompletado.
+                if (e.target.closest('.cell-inp') || e.target.closest('.ac-panel')) return;
+                const tr = e.target.closest('tr.fila-trab');
+                if (tr) toggleSelTrab(parseInt(tr.dataset.cat,10), parseInt(tr.dataset.w,10));
             });
             fc.addEventListener('keydown', function (e) {
                 const campo = acCampo(e.target);

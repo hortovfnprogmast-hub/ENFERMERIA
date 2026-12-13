@@ -285,6 +285,11 @@
         const HOJAS_KEY = 'serviciosFormato';
         const DRAFT_KEY = 'serviciosDraft';
         const ANIO_DEF = 2027; // año que muestra por defecto la plantilla por servicio
+        // Hojas guardadas con el año viejo (2026): se muestran ya con 2027.
+        function migrarAnioHoja(h) {
+            if (h && h.anio === 2026) h.anio = ANIO_DEF;
+            return h;
+        }
         let HOJAS = {};
         let workingHoja = null;
         let selTrab = null; // fila seleccionada para "Eliminar trabajador" ({ cat, w })
@@ -569,6 +574,7 @@
         // ----- Persistencia -----
         function loadHojas() {
             try { HOJAS = JSON.parse(localStorage.getItem(HOJAS_KEY)) || {}; } catch (e) { HOJAS = {}; }
+            Object.keys(HOJAS).forEach(function (k) { migrarAnioHoja(HOJAS[k]); });
         }
         function saveHojas() {
             try { localStorage.setItem(HOJAS_KEY, JSON.stringify(HOJAS)); } catch (e) {}
@@ -1133,6 +1139,7 @@
             db.collection('formatoServicios').doc('hojas').get().then(function (doc) {
                 if (doc.exists && doc.data() && doc.data().hojas) {
                     HOJAS = doc.data().hojas || {};
+                    Object.keys(HOJAS).forEach(function (k) { migrarAnioHoja(HOJAS[k]); });
                     try { localStorage.setItem(HOJAS_KEY, JSON.stringify(HOJAS)); } catch (e) {}
                     renderChips();
                 }
@@ -1166,7 +1173,7 @@
 
             try {
                 const d = localStorage.getItem(DRAFT_KEY);
-                if (d) { workingHoja = JSON.parse(d); }
+                if (d) { workingHoja = migrarAnioHoja(JSON.parse(d)); }
             } catch (e) {}
 
             renderChips();

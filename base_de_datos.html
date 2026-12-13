@@ -106,6 +106,14 @@
 
         .result-count { font-size: 13px; color: var(--text-muted); margin-bottom: 10px; font-weight: 600; }
         .result-count b { color: var(--text-main); }
+        /* Etiquetas de descansos (1 a 15) y vacantes: mismo estilo de etiqueta
+           que el resto de la aplicación, con el contador a la derecha. */
+        .desc-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+        .dchip { display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; background: var(--bg-color); border: 1px solid var(--border-color); border-radius: 999px; font-size: 12.5px; font-weight: 600; color: var(--text-main); }
+        .dchip .dchip-label { white-space: nowrap; }
+        .dchip .dchip-count { background: var(--primary-blue); color: #fff; border-radius: 999px; padding: 1px 9px; font-size: 11px; font-weight: 700; min-width: 22px; text-align: center; }
+        .dchip.vac { border-color: var(--danger); color: var(--danger); background: #fff; }
+        .dchip.vac .dchip-count { background: var(--danger); }
 
         /* TABLA */
         .table-card { background: white; border-radius: 16px; box-shadow: 0 4px 10px rgba(0,0,0,0.04); border: 1px solid var(--border-color); overflow: hidden; }
@@ -308,6 +316,12 @@
                         <button class="btn btn-primary btn-acc-tb" id="btnDelTrab"><i data-lucide="user-minus"></i> Eliminar</button>
                     </div>
                     <input type="file" id="csvFile" accept=".csv,text/csv" style="display:none;">
+                </div>
+
+                <!-- DESCANSOS (1 a 15) + VACANTES: etiquetas con contador que
+                     siguen a los filtros de la base de datos. -->
+                <div class="toolbar" id="descChipsCard">
+                    <div class="desc-chips" id="descChips"></div>
                 </div>
 
                 <div class="result-count" id="result-count">No hay registros. Importa un archivo CSV para empezar.</div>
@@ -1068,6 +1082,43 @@
             return '<datalist id="dl-horario">' + opts.map(o => '<option value="' + esc(o) + '">').join('') + '</datalist>';
         }
 
+        // ---- Etiquetas de descansos (1 a 15) + vacantes ----
+        // Cada etiqueta cuenta a los trabajadores que se ven en la tabla (con
+        // los filtros aplicados) que tienen ese descanso. La última cuenta las
+        // plazas vacantes: registros sin matrícula ni nombre, que por lo tanto
+        // tampoco tienen descanso.
+        const DESC_ETIQUETAS = 15;
+        function construirDescChips() {
+            const cont = document.getElementById('descChips');
+            if (!cont) return;
+            let html = '';
+            for (let n = 1; n <= DESC_ETIQUETAS; n++) {
+                html += '<span class="dchip"><span class="dchip-label">Descanso ' + n + '</span><span class="dchip-count" id="dcount-' + n + '">0</span></span>';
+            }
+            html += '<span class="dchip vac"><span class="dchip-label">Vacantes</span><span class="dchip-count" id="dcount-vac">0</span></span>';
+            cont.innerHTML = html;
+        }
+        function actualizarDescChips(list) {
+            const counts = {};
+            let vacantes = 0;
+            list.forEach(r => {
+                const sinMatricula = !String(r.matricula == null ? '' : r.matricula).trim();
+                const sinNombre = !String(r.nombre == null ? '' : r.nombre).trim();
+                if (sinMatricula && sinNombre) { vacantes++; return; } // plaza vacante
+                const d = String(r.descansos == null ? '' : r.descansos).trim();
+                if (/^\d+$/.test(d)) {
+                    const k = parseInt(d, 10);
+                    if (k >= 1 && k <= DESC_ETIQUETAS) counts[k] = (counts[k] || 0) + 1;
+                }
+            });
+            for (let n = 1; n <= DESC_ETIQUETAS; n++) {
+                const el = document.getElementById('dcount-' + n);
+                if (el) el.textContent = String(counts[n] || 0);
+            }
+            const v = document.getElementById('dcount-vac');
+            if (v) v.textContent = String(vacantes);
+        }
+
         // ---- Render de la tabla ----
         function render() {
             cargarTurnos();
@@ -1081,6 +1132,7 @@
             const porCat = (catCorta === 'todas') ? porTurno : porTurno.filter(r => cortaEfectiva(r).toUpperCase() === catCorta.toUpperCase());
             const porDesc = (descanso === 'todos') ? porCat : porCat.filter(r => filaCumpleDescanso(r.descansos, descanso));
             const list = q ? porDesc.filter(r => FIELDS.some(f => String(r[f]).toLowerCase().indexOf(q) >= 0) || cortaEfectiva(r).toLowerCase().indexOf(q) >= 0) : porDesc;
+            actualizarDescChips(list);
             const tbody = document.getElementById('db-tbody');
             const empty = document.getElementById('empty-state');
             const counter = document.getElementById('result-count');
@@ -1255,6 +1307,10 @@
             document.getElementById('toggle-menu').addEventListener('click', () => {
                 document.getElementById('sidebar').classList.toggle('open');
             });
+
+            // Etiquetas de descansos + vacantes: se construyen una vez y sus
+            // contadores se actualizan en cada render() de la tabla.
+            construirDescChips();
 
             // Cargar datos guardados, mapeo de categorías cortas y catálogo de turnos
             loadCortas();

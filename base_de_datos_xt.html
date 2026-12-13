@@ -107,14 +107,15 @@
         .result-count { font-size: 13px; color: var(--text-muted); margin-bottom: 10px; font-weight: 600; }
         .result-count b { color: var(--text-main); }
         /* Etiquetas de descansos (1 a 15) y vacantes: ocho etiquetas arriba y
-           ocho abajo, en una rejilla fija de 8 columnas. */
-        .desc-chips { display: grid; grid-template-columns: repeat(8, minmax(118px, 1fr)); gap: 8px; }
+           ocho abajo, en una rejilla de 8 columnas que llena toda la barra. */
+        .desc-chips { display: grid; grid-template-columns: repeat(8, minmax(118px, 1fr)); gap: 8px; width: 100%; }
         #descChipsCard { overflow-x: auto; }
         .dchip { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 6px 10px; background: var(--bg-color); border: 1px solid var(--border-color); border-radius: 999px; font-size: 12.5px; font-weight: 600; color: var(--text-main); width: 100%; box-sizing: border-box; }
         .dchip .dchip-label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
         .dchip .dchip-count { background: var(--primary-blue); color: #fff; border-radius: 999px; padding: 1px 9px; font-size: 11px; font-weight: 700; min-width: 22px; text-align: center; flex: none; }
-        .dchip.vac { border-color: var(--danger); color: var(--danger); background: #fff; }
-        .dchip.vac .dchip-count { background: var(--danger); }
+        /* Vacantes: contorno y fondo del número en el verde del botón Exportar CSV. */
+        .dchip.vac { border-color: var(--green-imss); color: var(--green-imss); background: #fff; }
+        .dchip.vac .dchip-count { background: var(--green-imss); }
 
         /* TABLA */
         .table-card { background: white; border-radius: 16px; box-shadow: 0 4px 10px rgba(0,0,0,0.04); border: 1px solid var(--border-color); overflow: hidden; }
@@ -589,13 +590,6 @@
             { k: 'sabado', label: 'sábado' },
             { k: 'domingo', label: 'domingo' }
         ];
-        // Matutino/Vespertino: días duplicados (rotación del personal).
-        // Nocturno: un día de cada uno (igual que el filtro del código kardex).
-        const DESCANSOS_POR_TURNO = {
-            MATUTINO:   ['lunes','martes','martes','miercoles','miercoles','jueves','jueves','viernes','viernes','sabado','sabado','domingo'],
-            VESPERTINO: ['lunes','martes','martes','miercoles','miercoles','jueves','jueves','viernes','viernes','sabado','sabado','domingo'],
-            NOCTURNO:   ['lunes','martes','miercoles','jueves','viernes','sabado','domingo']
-        };
         const _DIA_LABEL = {}; DIAS_SEMANA.forEach(d => _DIA_LABEL[d.k] = d.label);
         const _ABBR_DIA = { LUN: 'lunes', MAR: 'martes', MIE: 'miercoles', JUE: 'jueves', VIE: 'viernes', VIER: 'viernes', SAB: 'sabado', DOM: 'domingo' };
         const _FULL_DIA = { LUNES: 'lunes', MARTES: 'martes', MIERCOLES: 'miercoles', JUEVES: 'jueves', VIERNES: 'viernes', SABADO: 'sabado', DOMINGO: 'domingo' };
@@ -634,23 +628,16 @@
             const diasRow = parseDescansosADias(descRow);
             return diasSel.every(d => diasRow.indexOf(d) !== -1);
         }
-        // Llena el <select> de descansos: con turno elegido usa la cascada por turno
-        // (matutino/vespertino con días duplicados, nocturno únicos); sin turno
-        // muestra los descansos del código descansos (catálogo descansosHospital).
+        // Llena el <select> de descansos: siempre con los descansos del código
+        // descansos (catálogo descansosHospital), sin importar el turno que
+        // esté elegido en el filtro.
         function cargarDescansos() {
             const sel = document.getElementById('filtroDescanso');
             if (!sel) return;
-            const turnoSel = (document.getElementById('filtroTurno') || {}).value || 'todos';
-            const t = String(turnoSel).toUpperCase();
             const actual = (sel && sel.value) || 'todos';
-            let lista;
-            if (DESCANSOS_POR_TURNO[t]) {
-                lista = DESCANSOS_POR_TURNO[t];
-            } else {
-                lista = loadCatalogoArr(DESCANSOS_KEY)
-                    .map(d => String(d || '').trim())
-                    .filter(d => d && d.toUpperCase() !== 'SIN ASIGNAR');
-            }
+            const lista = loadCatalogoArr(DESCANSOS_KEY)
+                .map(d => String(d || '').trim())
+                .filter(d => d && d.toUpperCase() !== 'SIN ASIGNAR');
             sel.innerHTML = '<option value="todos">Descansos</option>' +
                 lista.map(v => '<option value="' + esc(v) + '">' + esc(_DIA_LABEL[v] || v) + '</option>').join('');
             const coincide = lista.filter(v => String(v).toUpperCase() === String(actual).toUpperCase());
@@ -1100,9 +1087,9 @@
             if (!cont) return;
             let html = '';
             DESC_ETIQUETAS.forEach(o => {
-                html += '<span class="dchip"><span class="dchip-label">' + o.n + ' ' + o.dias + '</span><span class="dchip-count" id="dcount-' + o.n + '">0</span></span>';
+                html += '<span class="dchip"><span class="dchip-label">' + o.dias + '</span><span class="dchip-count" id="dcount-' + o.n + '">0</span></span>';
             });
-            html += '<span class="dchip vac"><span class="dchip-label">16 VACANTES</span><span class="dchip-count" id="dcount-vac">0</span></span>';
+            html += '<span class="dchip vac"><span class="dchip-label">VACANTES</span><span class="dchip-count" id="dcount-vac">0</span></span>';
             cont.innerHTML = html;
         }
         function actualizarDescChips(list) {

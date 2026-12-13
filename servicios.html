@@ -135,7 +135,7 @@
         .cell-inp.inp-nombre { text-align: left; padding-left: 4px; }
         .cell-inp.inp-nombre::placeholder { color: #aaa; font-style: italic; }
         .cell-sel { width: 100%; border: none; background: transparent; text-align: center; font-size: 9px; font-family: inherit; color: #111; padding: 0; outline: none; cursor: pointer; }
-        .cat-select-bar { width: 143px; border: 1px solid #94a3b8; background: #fff; font-size: 11px; font-weight: 600; color: var(--primary-blue); padding: 3px 8px; border-radius: 6px; }
+        .cat-select-bar { width: 100px; height: 38px; box-sizing: border-box; border: 1px solid #94a3b8; background: #fff; font-size: 11px; font-weight: 600; color: var(--primary-blue); padding: 0 8px; border-radius: 6px; }
         /* Fila de trabajador seleccionada (para Eliminar trabajador) */
         tr.fila-trab.sel-row td { background: var(--light-blue) !important; }
         tr.fila-trab.sel-row td:first-child { box-shadow: inset 3px 0 0 var(--primary-blue); }
@@ -281,6 +281,7 @@
         // worker = { plaza, tipo_plaza, matricula, nombre, anos, qnas, dias, vac:[6], descanso, sustituto }
         const HOJAS_KEY = 'serviciosFormato';
         const DRAFT_KEY = 'serviciosDraft';
+        const ANIO_DEF = 2027; // año que muestra por defecto la plantilla por servicio
         let HOJAS = {};
         let workingHoja = null;
         let selTrab = null; // fila seleccionada para "Eliminar trabajador" ({ cat, w })
@@ -626,7 +627,7 @@
                   + '<div class="box-subtitle">PERSONAL ASIGNADO</div>'
                   + '<div id="personalRows"></div>'
                   + '<div class="personal-footer"><span>' + turnoCorto(workingHoja.turno) + '</span><span><span style="color:#7a1c24; font-size:9.5px;">AÑO</span> '
-                  + '<input class="anio-num" id="anioInput" value="' + esc(workingHoja.anio || new Date().getFullYear()) + '"></span></div>'
+                  + '<input class="anio-num" id="anioInput" value="' + esc(workingHoja.anio || ANIO_DEF) + '"></span></div>'
                 + '</div>'
             + '</div>';
 
@@ -672,8 +673,8 @@
 
             return '<div class="cat-head-bar">'
                 + '<select class="cat-select-bar sel-cat" data-idx="' + idx + '">' + opts + '</select>'
-                + '<span style="flex:1;"></span>'
                 + '<span class="cat-count" style="font-size:11px; color:var(--text-muted);">' + cat.trabajadores.length + ' trabajador(es)</span>'
+                + '<span style="flex:1;"></span>'
                 + '<button class="btn btn-primary btn-acc-cat btn-remove-cat" data-idx="' + idx + '"><i data-lucide="x"></i> Quitar categoría</button>'
                 + '<button class="btn btn-outline btn-acc-cat btn-add-trab" data-idx="' + idx + '"><i data-lucide="user-plus"></i> Agregar trabajador</button>'
                 + '<button class="btn btn-primary btn-acc-cat btn-del-trab" data-idx="' + idx + '"><i data-lucide="user-minus"></i> Eliminar trabajador</button>'
@@ -681,7 +682,7 @@
                 + '<table class="plantilla" data-cat="' + idx + '">'
                 + COLGROUP
                 + '<tbody>'
-                + '<tr class="cat-row"><td colspan="23">' + esc(cat.categoria || '— Categoría sin nombre —') + '</td></tr>'
+                + '<tr class="cat-row"><td colspan="23">' + esc(cortas[cat.categoria] || cat.categoria || '— Categoría sin nombre —') + '</td></tr>'
                 + filas
                 + '</tbody></table>';
         }
@@ -732,8 +733,9 @@
                 cont.innerHTML = '<div class="personal-row"><span style="color:#999; font-style:italic;">(sin categorías)</span><span></span></div>';
                 return;
             }
+            const cortas = mapaCategoriasCortas();
             cont.innerHTML = cats.map(function (c) {
-                return '<div class="personal-row"><span>' + esc(c.categoria || '— CATEGORÍA —') + ':</span><span class="cnt">' + c.trabajadores.length + '</span></div>';
+                return '<div class="personal-row"><span>' + esc(cortas[c.categoria] || c.categoria || '— CATEGORÍA —') + ':</span><span class="cnt">' + c.trabajadores.length + '</span></div>';
             }).join('');
         }
 
@@ -746,7 +748,8 @@
             let filas = cat.trabajadores.map(function (w, i) { return renderFila(idx, i, w); }).join('');
             if (cat._capturing !== false) filas += renderFila(idx, cat.trabajadores.length, null);
             filas += renderTotal(idx);
-            tabla.querySelector('tbody').innerHTML = '<tr class="cat-row"><td colspan="23">' + esc(cat.categoria || '— Categoría sin nombre —') + '</td></tr>' + filas;
+            const cortas = mapaCategoriasCortas();
+            tabla.querySelector('tbody').innerHTML = '<tr class="cat-row"><td colspan="23">' + esc(cortas[cat.categoria] || cat.categoria || '— Categoría sin nombre —') + '</td></tr>' + filas;
             actualizarResumen();
             const headBar = tabla.previousElementSibling;
             if (headBar) { const span = headBar.querySelector('.cat-count'); if (span) span.textContent = cat.trabajadores.length + ' trabajador(es)'; const sel = headBar.querySelector('.sel-cat'); if (sel) sel.value = cat.categoria || ''; }
@@ -788,14 +791,14 @@
             });
             var categorias = Object.keys(grupos).map(function (cat) { return { categoria: cat, trabajadores: grupos[cat], _capturing: false }; });
             categorias.forEach(function (c) { sortTrabajadores(c.trabajadores); });
-            workingHoja = { servicio: servicio, anio: new Date().getFullYear(), turno: turno || 'MATUTINO', categorias: categorias };
+            workingHoja = { servicio: servicio, anio: ANIO_DEF, turno: turno || 'MATUTINO', categorias: categorias };
             return true;
         }
         function crearHoja(nombre) {
             nombre = String(nombre || '').trim().toUpperCase();
             if (!nombre) { showToast('Escribe el nombre del servicio', 'err'); return; }
             if (HOJAS[nombre]) { workingHoja = JSON.parse(JSON.stringify(HOJAS[nombre])); }
-            else { workingHoja = { servicio: nombre, anio: new Date().getFullYear(), turno: (document.getElementById('turnoHoja') || {}).value || 'MATUTINO', categorias: [{ categoria: '', trabajadores: [], _capturing: true }] }; }
+            else { workingHoja = { servicio: nombre, anio: ANIO_DEF, turno: (document.getElementById('turnoHoja') || {}).value || 'MATUTINO', categorias: [{ categoria: '', trabajadores: [], _capturing: true }] }; }
             workingHoja.turno = workingHoja.turno || 'MATUTINO';
             saveDraft();
             renderFormato(); renderChips();
@@ -810,7 +813,7 @@
         function guardarHoja() {
             if (!workingHoja) { showToast('No hay hoja para guardar', 'err'); return; }
             const anioIn = document.getElementById('anioInput');
-            if (anioIn) workingHoja.anio = parseInt(anioIn.value, 10) || new Date().getFullYear();
+            if (anioIn) workingHoja.anio = parseInt(anioIn.value, 10) || ANIO_DEF;
             HOJAS[workingHoja.servicio] = JSON.parse(JSON.stringify(workingHoja));
             saveHojas(); clearDraft();
             renderChips();
@@ -879,7 +882,9 @@
         }
         function toggleSelTrab(catIdx, wIdx) {
             if (!workingHoja || !workingHoja.categorias[catIdx]) return;
-            if (wIdx >= workingHoja.categorias[catIdx].trabajadores.length) return; // fila vacía de captura
+            // La fila vacía de captura (wIdx === length) también se puede seleccionar,
+            // para poder eliminarla con "Eliminar trabajador" si se capturó de más.
+            if (wIdx > workingHoja.categorias[catIdx].trabajadores.length) return;
             if (selTrab && selTrab.cat === catIdx && selTrab.w === wIdx) selTrab = null;
             else selTrab = { cat: catIdx, w: wIdx };
             marcarFilaSel();
@@ -887,10 +892,21 @@
         function eliminarTrab(idx) {
             if (!workingHoja || !workingHoja.categorias[idx]) return;
             if (selTrab == null || selTrab.cat !== idx) {
-                appAlert('Haz clic en la fila del trabajador que deseas eliminar (se resalta en azul) y vuelve a pulsar "Eliminar trabajador".');
+                appAlert('Haz clic en el número de la fila que deseas eliminar (se resalta en azul) y vuelve a pulsar "Eliminar trabajador". Si capturaste una fila de más, también puedes dar clic en la última fila vacía para eliminarla.');
                 return;
             }
             const cat = workingHoja.categorias[idx];
+            // Fila vacía de captura seleccionada: se quita la fila completa.
+            if (selTrab.w >= cat.trabajadores.length) {
+                appConfirm('¿Eliminar la fila vacía? (no tiene datos capturados)', function () {
+                    cat._capturing = false;
+                    selTrab = null;
+                    saveDraft();
+                    renderFormato();
+                    showToast('Fila vacía eliminada');
+                });
+                return;
+            }
             const w = cat.trabajadores[selTrab.w];
             if (!w) { selTrab = null; marcarFilaSel(); return; }
             const quien = w.nombre || w.matricula || w.plaza || ('el trabajador #' + (selTrab.w + 1));
@@ -925,7 +941,7 @@
             workingHoja.categorias[idx].categoria = String(val || '').trim().toUpperCase();
             saveDraft();
             const tabla = document.querySelector('table.plantilla[data-cat="' + idx + '"]');
-            if (tabla) { const cr = tabla.querySelector('.cat-row td'); if (cr) cr.textContent = workingHoja.categorias[idx].categoria || '— Categoría sin nombre —'; }
+            if (tabla) { const cr = tabla.querySelector('.cat-row td'); if (cr) { const c = workingHoja.categorias[idx].categoria; cr.textContent = mapaCategoriasCortas()[c] || c || '— Categoría sin nombre —'; } }
             actualizarResumen();
         }
         function getW(catIdx, wIdx) { return workingHoja.categorias[catIdx].trabajadores[wIdx]; }
@@ -1019,11 +1035,12 @@
         }
 
         function buildStandaloneHTML(hoja) {
-            const anio = hoja.anio || new Date().getFullYear();
+            const anio = hoja.anio || ANIO_DEF;
             const turno = hoja.turno || 'MATUTINO';
             const cats = hoja.categorias;
+            const cortas = mapaCategoriasCortas();
             const personalRowsHtml = cats.map(function (c) {
-                return '<div class="personal-row"><span>' + esc(c.categoria || '—') + ':</span><span>' + c.trabajadores.length + '</span></div>';
+                return '<div class="personal-row"><span>' + esc(cortas[c.categoria] || c.categoria || '—') + ':</span><span>' + c.trabajadores.length + '</span></div>';
             }).join('');
 
             function filaHtml(w, i) {
@@ -1047,7 +1064,7 @@
                 let filas = cat.trabajadores.map(function(w,i){ return filaHtml(w,i); }).join('');
                 if (!cat.trabajadores.length) filas = '<tr><td colspan="23" style="color:#999;">Sin personal</td></tr>';
                 tablas += '<table class="plantilla">'+COLGROUP+'<tbody>'
-                    + '<tr class="cat-row"><td colspan="23">'+esc(cat.categoria||'')+'</td></tr>'
+                    + '<tr class="cat-row"><td colspan="23">'+esc(cortas[cat.categoria] || cat.categoria || '')+'</td></tr>'
                     + filas + totalHtml(cat) + '</tbody></table><div class="spacer-row"></div>';
             });
 
@@ -1132,6 +1149,15 @@
                 if (doc.exists && doc.data() && doc.data().servicios) {
                     try { localStorage.setItem('serviciosHospital', JSON.stringify(doc.data().servicios)); } catch (e) {}
                     llenarDatalistServicios();
+                }
+            }).catch(function (e) {});
+
+            // Mirror de la base de personal: las categorías de la plantilla cargan
+            // sin tener que visitar antes la página "Base de datos".
+            db.collection('configuracion').doc('baseDatosPersonal').get().then(function (doc) {
+                if (doc.exists && doc.data() && doc.data().personal && doc.data().personal.length) {
+                    try { localStorage.setItem('baseDatosPersonal', JSON.stringify(doc.data().personal)); } catch (e) {}
+                    if (workingHoja) renderFormato(); // recarga listas y categorías
                 }
             }).catch(function (e) {});
 
@@ -1225,7 +1251,7 @@
             });
             fc.addEventListener('input', function (e) {
                 if (e.target.classList.contains('inp-sustituto')) guardarCampo(parseInt(e.target.dataset.cat,10), parseInt(e.target.dataset.w,10), 'sustituto', e.target.value);
-                else if (e.target.id === 'anioInput') { if (workingHoja) { workingHoja.anio = parseInt(e.target.value,10) || new Date().getFullYear(); saveDraft(); } }
+                else if (e.target.id === 'anioInput') { if (workingHoja) { workingHoja.anio = parseInt(e.target.value,10) || ANIO_DEF; saveDraft(); } }
                 // Autocompletado: refrescar el panel mientras se escribe.
                 if (acCampo(e.target) && acInput === e.target) acRender(e.target.value);
             });

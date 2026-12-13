@@ -56,17 +56,18 @@
            porque lucide reemplaza el <i> por <svg> y el selector de solo i perdía
            la posición absoluta (el ícono quedaba arriba de la barra). */
         .search-wrap i, .search-wrap svg { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--text-muted); width: 15px; height: 15px; pointer-events: none; }
-        .search-input { width: 100%; padding: 8px 12px 8px 32px; background-color: var(--bg-color); border: 1px solid transparent; border-radius: 9px; font-size: 13px; color: var(--text-main); box-sizing: border-box; outline: none; transition: all 0.2s; font-family: inherit; }
+        .search-input { width: 100%; height: 38px; box-sizing: border-box; padding: 0 12px 0 32px; background-color: var(--bg-color); border: 1px solid transparent; border-radius: 9px; font-size: 13px; color: var(--text-main); outline: none; transition: all 0.2s; font-family: inherit; }
         .search-input:focus { background-color: white; border-color: var(--primary-blue); box-shadow: 0 0 0 3px rgba(38,63,164,0.1); }
+        .filtros-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-left: auto; }
 
         .btn-group { display: flex; flex-wrap: wrap; gap: 8px; }
 
         /* Filtro por turno (pestaña entre la barra de búsqueda y los botones) */
-        .turno-select { flex: 0 0 auto; min-width: 150px; padding: 11px 12px; background-color: var(--bg-color); border: 1px solid var(--border-color); border-radius: 10px; font-size: 13px; font-weight: 700; color: var(--primary-blue); font-family: inherit; outline: none; cursor: pointer; box-sizing: border-box; transition: all 0.2s; }
+        .turno-select { flex: 0 0 auto; min-width: 150px; height: 38px; box-sizing: border-box; padding: 0 12px; background-color: var(--bg-color); border: 1px solid var(--border-color); border-radius: 10px; font-size: 13px; font-weight: 700; color: var(--primary-blue); font-family: inherit; outline: none; cursor: pointer; transition: all 0.2s; }
         .turno-select:focus { background-color: white; border-color: var(--primary-blue); box-shadow: 0 0 0 3px rgba(38,63,164,0.1); }
         .turno-select option { font-weight: 600; color: var(--text-main); }
         /* Botones compactos (mismo alto): min-width 0 para que los 8 quepan en un renglón */
-        .btn { display: inline-flex; align-items: center; justify-content: center; min-width: 0; gap: 6px; padding: 10px 10px; border-radius: 10px; font-weight: 700; font-size: 12px; cursor: pointer; border: 1px solid transparent; font-family: inherit; transition: 0.2s; white-space: nowrap; }
+        .btn { display: inline-flex; align-items: center; justify-content: center; min-width: 0; gap: 6px; height: 38px; box-sizing: border-box; padding: 0 12px; border-radius: 10px; font-weight: 700; font-size: 12px; cursor: pointer; border: 1px solid transparent; font-family: inherit; transition: 0.2s; white-space: nowrap; }
         .btn i, .btn svg { width: 15px; height: 15px; }
         .btn-primary { background: var(--primary-blue); color: white; }
         .btn-primary:hover { background: #1a2a6e; }
@@ -138,7 +139,7 @@
 
         /* Modo eliminación: las filas son seleccionables. */
         /* Banner de acción (selección / edición de fila). */
-        .banner-accion { display: none; background: #eff4ff; border: 1px solid #c7d6f5; color: var(--primary-blue); padding: 8px 14px; border-radius: 10px; font-size: 13px; font-weight: 700; margin-bottom: 10px; align-items: center; gap: 12px; }
+        .banner-accion { display: none; background: #fef2f2; border: 1px solid #fecaca; color: #b91c1c; padding: 8px 14px; border-radius: 10px; font-size: 13px; font-weight: 700; margin-bottom: 10px; align-items: center; gap: 12px; }
         .banner-accion.show { display: flex; }
         .banner-accion.msg-eliminar { background: #fef2f2; border-color: #fecaca; color: #b91c1c; }
         .banner-accion .banner-msg { flex: 1; }
@@ -196,7 +197,7 @@
         .btn-accion.ac-outline { background: #fff; color: var(--text-main); border: 1px solid var(--border-color); }
         .btn-accion.ac-outline:hover { background: #eef2ff; }
         .btn-bulk {
-            padding: 10px 10px; border: 1px solid transparent; border-radius: 10px; font-weight: 700; font-size: 12px;
+            height: 38px; box-sizing: border-box; padding: 0 10px; border: 1px solid transparent; border-radius: 10px; font-weight: 700; font-size: 12px;
             cursor: pointer; color: #fff; background: var(--primary-blue);
             display: inline-flex; align-items: center; justify-content: center; gap: 6px; white-space: nowrap; min-width: 0;
         }
@@ -238,8 +239,24 @@
                         <i data-lucide="search"></i>
                         <input type="text" id="searchInput" class="search-input" placeholder="Buscar por cualquier encabezado: nombre, matrícula, categoría, CURP, servicio...">
                     </div>
+                    <!-- Filtros + acciones a la altura de la búsqueda, lado derecho -->
+                    <div class="filtros-row">
+                        <select id="filtroTurno" class="turno-select" title="Filtrar por turno">
+                            <option value="todos">Turnos</option>
+                        </select>
+                        <select id="filtroCatCorta" class="turno-select" title="Filtrar por categoría">
+                            <option value="todas">Categorías</option>
+                        </select>
+                        <select id="filtroDescanso" class="turno-select" title="Filtrar por descanso">
+                            <option value="todos">Descansos</option>
+                        </select>
+                        <button class="btn btn-outline" id="btnBorrarFiltros"><i data-lucide="filter-x"></i> Borrar filtros</button>
+                        <button class="btn btn-outline" id="btnEditar"><i data-lucide="pencil"></i> Editar</button>
+                        <button class="btn btn-outline" id="btnAddTrab"><i data-lucide="user-plus"></i> Agregar</button>
+                        <button class="btn btn-outline" id="btnDelTrab"><i data-lucide="user-minus"></i> Eliminar</button>
+                    </div>
+                    <!-- Fila inferior: importar / plantilla / exportar / limpiar + descarga masiva -->
                     <div class="btn-group" style="width:100%; margin-top:4px; gap:6px;">
-                        <!-- Fila 1: importar / plantilla / exportar / limpiar + descarga masiva (misma altura) -->
                         <div style="display:flex; flex-wrap:wrap; gap:6px; align-items:center;">
                             <button class="btn btn-primary" id="btnImport"><i data-lucide="upload"></i> Importar CSV</button>
                             <button class="btn btn-outline" id="btnTemplate"><i data-lucide="file-down"></i> Plantilla</button>
@@ -250,21 +267,6 @@
                             <button class="btn-bulk bk-kv" onclick="descargarTodos('kardex-vacaciones')"><i data-lucide="calendar-check"></i> Kardex con vacaciones</button>
                             <button class="btn-bulk bk-ah" onclick="descargarTodos('anecdotario-h')"><i data-lucide="rectangle-horizontal"></i> Anecdotario horizontal</button>
                             <button class="btn-bulk bk-av" onclick="descargarTodos('anecdotario-v')"><i data-lucide="rectangle-vertical"></i> Anecdotario vertical</button>
-                        </div>
-                        <!-- Fila 2: filtros (Turnos / Categorías / Descansos) + Editar / Agregar / Eliminar -->
-                        <div style="display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin-left:auto;">
-                            <select id="filtroTurno" class="turno-select" title="Filtrar por turno">
-                                <option value="todos">Turnos</option>
-                            </select>
-                            <select id="filtroCatCorta" class="turno-select" title="Filtrar por categoría">
-                                <option value="todas">Categorías</option>
-                            </select>
-                            <select id="filtroDescanso" class="turno-select" title="Filtrar por descanso">
-                                <option value="todos">Descansos</option>
-                            </select>
-                            <button class="btn btn-outline" id="btnEditar"><i data-lucide="pencil"></i> Editar</button>
-                            <button class="btn btn-outline" id="btnAddTrab"><i data-lucide="user-plus"></i> Agregar</button>
-                            <button class="btn btn-outline" id="btnDelTrab"><i data-lucide="user-minus"></i> Eliminar</button>
                         </div>
                     </div>
                     <input type="file" id="csvFile" accept=".csv,text/csv" style="display:none;">
@@ -726,22 +728,39 @@
             }
         }
         // Banner de acción: mensaje + (opcional) botones Guardar/Cancelar.
-        function mostrarBanner(msg, conGuardar, esEliminar) {
+        // Banner de acción: siempre en tono rojo. modo 'edicion' muestra Guardar + Cancelar;
+        // modo 'select' (selección de fila) muestra solo Cancelar.
+        function mostrarBanner(msg, modo) {
             const b = document.getElementById('banner-accion');
             if (!b) return;
             document.getElementById('banner-msg').textContent = msg;
-            b.classList.toggle('msg-eliminar', !!esEliminar);
             const btns = document.getElementById('banner-btns');
             btns.innerHTML = '';
-            if (conGuardar) {
+            if (modo === 'edicion') {
                 const g = document.createElement('button'); g.className = 'banner-btn btn-guardar'; g.textContent = 'Guardar'; g.onclick = guardarFila;
-                const c = document.createElement('button'); c.className = 'banner-btn btn-cancelar'; c.textContent = 'Cancelar'; c.onclick = cancelarFila;
-                btns.appendChild(g); btns.appendChild(c);
+                btns.appendChild(g);
             }
+            const c = document.createElement('button'); c.className = 'banner-btn btn-cancelar'; c.textContent = 'Cancelar'; c.onclick = cancelarModo;
+            btns.appendChild(c);
             b.classList.add('show');
+        }
+        // Cancelar del banner: sale del modo selección o cancela la edición en curso.
+        function cancelarModo() {
+            if (editingRowIdx != null) { cancelarFila(); return; }
+            modoSeleccion = null;
+            render();
         }
         function ocultarBanner() {
             const b = document.getElementById('banner-accion'); if (b) b.classList.remove('show');
+        }
+        // Borra la barra de búsqueda y los filtros de Turnos / Categorías / Descansos.
+        function borrarFiltros() {
+            if (editingRowIdx != null || modoSeleccion) { appAlert('Termina o cancela la acción en curso antes de borrar los filtros.'); return; }
+            const s = document.getElementById('searchInput'); if (s) s.value = '';
+            const ft = document.getElementById('filtroTurno'); if (ft) ft.value = 'todos';
+            const fc = document.getElementById('filtroCatCorta'); if (fc) fc.value = 'todas';
+            const fd = document.getElementById('filtroDescanso'); if (fd) fd.value = 'todos';
+            render();
         }
 
         // ---- Modal de la app (reemplaza confirm/alert nativos) ----
@@ -885,13 +904,13 @@
                 tbl.classList.toggle('seleccionando', sel);
                 tbl.classList.toggle('seleccionando-eliminar', modoSeleccion === 'eliminar');
             }
-            // Banner de acción según el estado.
+            // Banner de acción según el estado (todos en tono rojo).
             if (editingRowIdx != null) {
-                mostrarBanner(addingNew ? 'Captura los datos del nuevo trabajador y pulsa Guardar.' : 'Edita las celdas del trabajador y pulsa Guardar.', true, false);
+                mostrarBanner(addingNew ? 'Captura los datos del nuevo trabajador y pulsa Guardar.' : 'Edita las celdas del trabajador y pulsa Guardar.', 'edicion');
             } else if (modoSeleccion === 'editar') {
-                mostrarBanner('Selecciona la fila que deseas editar.', false, false);
+                mostrarBanner('Selecciona la fila que deseas editar.', 'select');
             } else if (modoSeleccion === 'eliminar') {
-                mostrarBanner('Selecciona la fila que deseas eliminar.', false, true);
+                mostrarBanner('Selecciona la fila que deseas eliminar.', 'select');
             } else {
                 ocultarBanner();
             }
@@ -1098,6 +1117,7 @@
             document.getElementById('lnkTemplate').addEventListener('click', downloadTemplate);
             document.getElementById('btnExport').addEventListener('click', exportCSV);
             document.getElementById('btnClear').addEventListener('click', clearData);
+            document.getElementById('btnBorrarFiltros').addEventListener('click', borrarFiltros);
             // Editar / Agregar / Eliminar: por fila, sin mover el resto de la base.
             document.getElementById('btnEditar').addEventListener('click', toggleEditar);
             document.getElementById('btnAddTrab').addEventListener('click', agregarTrabajador);

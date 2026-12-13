@@ -106,12 +106,13 @@
 
         .result-count { font-size: 13px; color: var(--text-muted); margin-bottom: 10px; font-weight: 600; }
         .result-count b { color: var(--text-main); }
-        /* Etiquetas de descansos (1 a 15) y vacantes: mismo estilo de etiqueta
-           que el resto de la aplicación, con el contador a la derecha. */
-        .desc-chips { display: flex; flex-wrap: wrap; gap: 8px; }
-        .dchip { display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; background: var(--bg-color); border: 1px solid var(--border-color); border-radius: 999px; font-size: 12.5px; font-weight: 600; color: var(--text-main); }
-        .dchip .dchip-label { white-space: nowrap; }
-        .dchip .dchip-count { background: var(--primary-blue); color: #fff; border-radius: 999px; padding: 1px 9px; font-size: 11px; font-weight: 700; min-width: 22px; text-align: center; }
+        /* Etiquetas de descansos (1 a 15) y vacantes: ocho etiquetas arriba y
+           ocho abajo, en una rejilla fija de 8 columnas. */
+        .desc-chips { display: grid; grid-template-columns: repeat(8, minmax(118px, 1fr)); gap: 8px; }
+        #descChipsCard { overflow-x: auto; }
+        .dchip { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 6px 10px; background: var(--bg-color); border: 1px solid var(--border-color); border-radius: 999px; font-size: 12.5px; font-weight: 600; color: var(--text-main); width: 100%; box-sizing: border-box; }
+        .dchip .dchip-label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .dchip .dchip-count { background: var(--primary-blue); color: #fff; border-radius: 999px; padding: 1px 9px; font-size: 11px; font-weight: 700; min-width: 22px; text-align: center; flex: none; }
         .dchip.vac { border-color: var(--danger); color: var(--danger); background: #fff; }
         .dchip.vac .dchip-count { background: var(--danger); }
 
@@ -1084,37 +1085,53 @@
 
         // ---- Etiquetas de descansos (1 a 15) + vacantes ----
         // Cada etiqueta cuenta a los trabajadores que se ven en la tabla (con
-        // los filtros aplicados) que tienen ese descanso. La última cuenta las
-        // plazas vacantes: registros sin matrícula ni nombre, que por lo tanto
-        // tampoco tienen descanso.
-        const DESC_ETIQUETAS = 15;
+        // los filtros aplicados) con ese descanso. La última cuenta las plazas
+        // vacantes: registros sin matrícula ni nombre, que por lo tanto
+        // tampoco tienen descanso. Van en una rejilla de 8 columnas: ocho
+        // etiquetas arriba y ocho abajo.
+        const DESC_ETIQUETAS = [
+            { n: 1,  dias: 'DOM-LUN' },   { n: 2,  dias: 'LUN-MAR' },   { n: 3,  dias: 'MAR-MIE' },   { n: 4,  dias: 'MIE-JUE' },
+            { n: 5,  dias: 'JUE-VIE' },   { n: 6,  dias: 'VIE-SAB' },   { n: 7,  dias: 'SAB-DOM' },   { n: 8,  dias: 'LUN A VIER' },
+            { n: 9,  dias: 'LUNES' },     { n: 10, dias: 'MARTES' },    { n: 11, dias: 'MIERCOLES' }, { n: 12, dias: 'JUEVES' },
+            { n: 13, dias: 'VIERNES' },   { n: 14, dias: 'SABADO' },    { n: 15, dias: 'DOMINGO' }
+        ];
         function construirDescChips() {
             const cont = document.getElementById('descChips');
             if (!cont) return;
             let html = '';
-            for (let n = 1; n <= DESC_ETIQUETAS; n++) {
-                html += '<span class="dchip"><span class="dchip-label">Descanso ' + n + '</span><span class="dchip-count" id="dcount-' + n + '">0</span></span>';
-            }
-            html += '<span class="dchip vac"><span class="dchip-label">Vacantes</span><span class="dchip-count" id="dcount-vac">0</span></span>';
+            DESC_ETIQUETAS.forEach(o => {
+                html += '<span class="dchip"><span class="dchip-label">' + o.n + ' ' + o.dias + '</span><span class="dchip-count" id="dcount-' + o.n + '">0</span></span>';
+            });
+            html += '<span class="dchip vac"><span class="dchip-label">16 VACANTES</span><span class="dchip-count" id="dcount-vac">0</span></span>';
             cont.innerHTML = html;
         }
         function actualizarDescChips(list) {
             const counts = {};
             let vacantes = 0;
+            // Llave por conjunto de días: "LUN-MAR" y "MAR-LUN" son el mismo descanso.
+            const llaveDias = dias => dias.slice().sort().join(',');
+            const conjuntos = {};
+            DESC_ETIQUETAS.forEach(o => { conjuntos[llaveDias(parseDescansosADias(o.dias))] = o.n; });
             list.forEach(r => {
                 const sinMatricula = !String(r.matricula == null ? '' : r.matricula).trim();
                 const sinNombre = !String(r.nombre == null ? '' : r.nombre).trim();
                 if (sinMatricula && sinNombre) { vacantes++; return; } // plaza vacante
                 const d = String(r.descansos == null ? '' : r.descansos).trim();
-                if (/^\d+$/.test(d)) {
+                if (!d) return;
+                if (/^\d+$/.test(d)) { // descanso guardado por número
                     const k = parseInt(d, 10);
-                    if (k >= 1 && k <= DESC_ETIQUETAS) counts[k] = (counts[k] || 0) + 1;
+                    if (k >= 1 && k <= DESC_ETIQUETAS.length) counts[k] = (counts[k] || 0) + 1;
+                    return;
                 }
+                // Descanso guardado por días: cuenta en la etiqueta con el mismo
+                // conjunto de días (LUN y LUNES son lo mismo; "LUN-VIER" cae en 8).
+                const n = conjuntos[llaveDias(parseDescansosADias(d))];
+                if (n) counts[n] = (counts[n] || 0) + 1;
             });
-            for (let n = 1; n <= DESC_ETIQUETAS; n++) {
-                const el = document.getElementById('dcount-' + n);
-                if (el) el.textContent = String(counts[n] || 0);
-            }
+            DESC_ETIQUETAS.forEach(o => {
+                const el = document.getElementById('dcount-' + o.n);
+                if (el) el.textContent = String(counts[o.n] || 0);
+            });
             const v = document.getElementById('dcount-vac');
             if (v) v.textContent = String(vacantes);
         }

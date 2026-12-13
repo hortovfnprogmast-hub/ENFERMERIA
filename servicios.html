@@ -232,8 +232,8 @@
                         <span style="flex:1;"></span>
                         <button class="btn btn-outline btn-acc-tb" id="btnAgregarCat"><i data-lucide="plus-circle"></i> Agregar categoría</button>
                         <button class="btn btn-primary btn-acc-tb" id="btnEliminarHoja"><i data-lucide="trash-2"></i> Eliminar hoja</button>
-                        <button class="btn btn-primary btn-acc-tb" id="btnGuardar"><i data-lucide="save"></i> Guardar</button>
-                        <button class="btn btn-outline btn-acc-tb" id="btnDescargar"><i data-lucide="download"></i> Descargar</button>
+                        <button class="btn btn-outline btn-acc-tb" id="btnGuardar"><i data-lucide="save"></i> Guardar</button>
+                        <button class="btn btn-primary btn-acc-tb" id="btnDescargar"><i data-lucide="download"></i> Descargar</button>
                     </div>
                     <p class="help-line" id="ayudaCategorias" style="margin-top:0; margin-bottom:10px;">Pulsa "Agregar categoría" para crear una tabla (máximo 5). En cada fila captura la <b>plaza</b>, la <b>matrícula</b> o el <b>nombre</b> (elige de la lista desplegable) y pulsa Tab: la antigüedad, las vacaciones, el descanso y los días de la semana se llenan solos desde la base de datos. Para quitar a alguien, haz clic en su fila (se resalta en azul) y pulsa "Eliminar trabajador".</p>
 
@@ -390,6 +390,18 @@
             if (workingHoja) workingHoja.categorias.forEach(function (c) { if (c.categoria) set[c.categoria.toUpperCase()] = true; });
             Object.keys(HOJAS).forEach(function (s) { HOJAS[s].categorias.forEach(function (c) { if (c.categoria) set[c.categoria.toUpperCase()] = true; }); });
             return Object.keys(set).sort();
+        }
+
+        // Nombre corto de la categoría (p. ej. "ENF. GRAL.") para la lista desplegable:
+        // el valor guardado sigue siendo el nombre completo, solo cambia el texto mostrado.
+        function mapaCategoriasCortas() {
+            const m = {};
+            basePersonal().forEach(function (r) {
+                const full = String(r.categoria || '').trim().toUpperCase();
+                const corta = String(r.categoria_corta || '').trim();
+                if (full && corta && !m[full]) m[full] = corta;
+            });
+            return m;
         }
 
         // ----- BUSCARV: matrícula o plaza -> datos del trabajador -----
@@ -556,7 +568,8 @@
         }
         function saveHojas() {
             try { localStorage.setItem(HOJAS_KEY, JSON.stringify(HOJAS)); } catch (e) {}
-            try { db.collection('formatoServicios').doc('hojas').set({ hojas: HOJAS }); } catch (e) {}
+            // Firebase: las hojas guardadas las ven todos los usuarios al iniciar sesión.
+            try { db.collection('formatoServicios').doc('hojas').set({ hojas: HOJAS }).catch(function (e) { /* sin conexión: queda en localStorage */ }); } catch (e) {}
         }
         function saveDraft() {
             try { if (workingHoja) localStorage.setItem(DRAFT_KEY, JSON.stringify(workingHoja)); } catch (e) {}
@@ -648,8 +661,9 @@
         function renderCatTable(idx) {
             const cat = workingHoja.categorias[idx];
             const cats = categoriasDisponibles();
+            const cortas = mapaCategoriasCortas();
             const opts = '<option value="">— Categoría —</option>' + cats.map(function (c) {
-                return '<option value="' + esc(c) + '"' + (c === cat.categoria ? ' selected' : '') + '>' + esc(c) + '</option>';
+                return '<option value="' + esc(c) + '"' + (c === cat.categoria ? ' selected' : '') + '>' + esc(cortas[c] || c) + '</option>';
             }).join('');
 
             let filas = cat.trabajadores.map(function (w, i) { return renderFila(idx, i, w); }).join('');
@@ -658,10 +672,11 @@
 
             return '<div class="cat-head-bar">'
                 + '<select class="cat-select-bar sel-cat" data-idx="' + idx + '">' + opts + '</select>'
+                + '<span style="flex:1;"></span>'
+                + '<span class="cat-count" style="font-size:11px; color:var(--text-muted);">' + cat.trabajadores.length + ' trabajador(es)</span>'
                 + '<button class="btn btn-primary btn-acc-cat btn-remove-cat" data-idx="' + idx + '"><i data-lucide="x"></i> Quitar categoría</button>'
                 + '<button class="btn btn-outline btn-acc-cat btn-add-trab" data-idx="' + idx + '"><i data-lucide="user-plus"></i> Agregar trabajador</button>'
                 + '<button class="btn btn-primary btn-acc-cat btn-del-trab" data-idx="' + idx + '"><i data-lucide="user-minus"></i> Eliminar trabajador</button>'
-                + '<span class="cat-count" style="font-size:11px; color:var(--text-muted);">' + cat.trabajadores.length + ' trabajador(es)</span>'
                 + '</div>'
                 + '<table class="plantilla" data-cat="' + idx + '">'
                 + COLGROUP
